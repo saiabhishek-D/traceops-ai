@@ -10,7 +10,7 @@
 | The baseline schema applies to a fresh database, demo seeding twice yields eight checks, and core database invariants hold. | Apply the schema, seed twice and run `db/test_schema.sql`. |
 | The Compose recipe binds public-facing local ports to loopback and keeps the demo opt-in. The repository has lint, build, API test and database CI checks. | Bring Compose up from a clean environment with and without the demo profile. Confirm CI after pushing to GitHub. |
 
-## Portfolio MVP
+## MVP
 
 | Area | Observable behavior |
 | --- | --- |

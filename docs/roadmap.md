@@ -2,8 +2,6 @@
 
 **Deadline: December 24, 2026**
 
-Target dates are milestones for the portfolio build.
-
 | Dates in December 2026 | Milestone | Exit evidence |
 | --- | --- | --- |
 | 13 | Scaffold Next.js, FastAPI, Compose, SQL schema, demo target and CI workflow. | Local builds and tests, liveness smoke, and repeatable fixtures. Record checks still pending. |
@@ -15,7 +13,7 @@ Target dates are milestones for the portfolio build.
 
 The critical path is authentication → safe check execution → incident persistence → dashboard. Keep optional explanations and alerts behind the release checklist. If the model comparison is inconclusive, demonstrate the rule-based path and report measured model behavior.
 
-## Interview rehearsal
+## End-to-end walkthrough
 
 1. Start at the liveness flow and trace the request across Next.js and FastAPI.
 2. Show the controlled target and distinguish the simulator's HTTP response from a persisted monitoring result.

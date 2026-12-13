@@ -1,6 +1,6 @@
 # TraceOps AI
 
-TraceOps AI is a CSE placement portfolio project for API monitoring and incident detection. The first milestone provides a Next.js liveness page, a FastAPI process health endpoint, an opt-in failure simulator, and a PostgreSQL schema with synthetic fixtures.
+TraceOps AI is an API monitoring and incident detection platform under development. The first milestone provides a Next.js liveness page, a FastAPI process health endpoint, an opt-in failure simulator, and a PostgreSQL schema with synthetic fixtures.
 
 The [architecture](docs/architecture.md), [roadmap to December 24, 2026](docs/roadmap.md) and [acceptance criteria](docs/acceptance.md) describe the upcoming authentication, scheduled checks, metrics, incident detection and dashboard. [AGENTS.md](AGENTS.md) records contributor instructions.
 
@@ -66,7 +66,7 @@ Visit `http://localhost:3000`. Stop the API and reload to exercise the unavailab
 
 The web app defaults to `http://127.0.0.1:8000`. To override the origin, copy `apps/web/.env.example` to `apps/web/.env.local` and edit `TRACEOPS_API_BASE_URL`. Compose sets the origin to the internal API service name. The variable is read by the Next.js server.
 
-## Explain the design in an interview
+## Design decisions
 
 - **What does the scaffold prove?** A page request reaches the Next.js server, which fetches a bounded liveness response from FastAPI. Page rendering still succeeds when FastAPI is unavailable. A future database readiness route can check whether it is safe to serve data.
 - **Why isolate the simulator?** Its fixed scenarios reproduce status and latency changes without targeting a third-party service. A separate local process keeps the simulator route out of the control API.
