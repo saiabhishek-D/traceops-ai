@@ -1,0 +1,47 @@
+name: traceops-ai
+
+services:
+  web:
+    build: ./apps/web
+    environment:
+      TRACEOPS_API_BASE_URL: http://api:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build: ./apps/api
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: traceops
+      POSTGRES_USER: traceops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/001_initial.sql:/docker-entrypoint-initdb.d/001_initial.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "traceops", "-d", "traceops"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  demo:
+    profiles: [demo]
+    build: ./apps/api
+    command: ["python", "-m", "uvicorn", "traceops.demo:app", "--host", "0.0.0.0", "--port", "8001"]
+    ports:
+      - "127.0.0.1:8001:8001"
+
+volumes:
+  postgres_data:
