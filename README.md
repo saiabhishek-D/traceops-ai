@@ -1,76 +1,40 @@
 # TraceOps AI
 
-TraceOps AI is an API monitoring and incident detection platform under development. The first milestone provides a Next.js liveness page, a FastAPI process health endpoint, an opt-in failure simulator, and a PostgreSQL schema with synthetic fixtures.
+API monitoring and incident detection built with Next.js, FastAPI, and PostgreSQL. The project is designed to turn scheduled HTTP checks into latency measurements, uptime summaries, and a traceable incident history.
 
-The [architecture](docs/architecture.md), [roadmap to December 24, 2026](docs/roadmap.md) and [acceptance criteria](docs/acceptance.md) describe the upcoming authentication, scheduled checks, metrics, incident detection and dashboard. [AGENTS.md](AGENTS.md) records contributor instructions.
+The current milestone includes a web page that reports control API liveness, a deterministic HTTP target for failure testing, and a PostgreSQL schema with synthetic fixtures. Authentication, scheduled monitoring, and incident detection are tracked in the [roadmap](docs/roadmap.md).
 
-## Run with Docker Compose
+## Quick start
 
-From the repository root in PowerShell, copy the example environment file, set a local password in `.env`, and start the services. Docker with the Compose plugin is required.
+Install Docker with the Compose plugin. From the repository root, copy `.env.example` to `.env` and set a local `POSTGRES_PASSWORD`.
 
-```powershell
-Copy-Item .env.example .env
-# Edit POSTGRES_PASSWORD in .env before running Compose.
+```sh
 docker compose --profile demo up --build -d --wait
 ```
 
-| Local endpoint | Expected use |
+| Service | Local URL |
 | --- | --- |
-| `http://localhost:3000` | Next.js page with the control API's liveness at page load |
-| `http://localhost:8000/healthz` | FastAPI process liveness |
-| `http://localhost:8000/docs` | OpenAPI documentation |
-| `http://localhost:8001/probe?scenario=healthy` | Demo target, requires the demo profile |
+| Web application | [localhost:3000](http://localhost:3000) |
+| API liveness | [localhost:8000/healthz](http://localhost:8000/healthz) |
+| OpenAPI reference | [localhost:8000/docs](http://localhost:8000/docs) |
+| Demo target | [localhost:8001/probe](http://localhost:8001/probe) |
 
-The demo target accepts `healthy` (200), `slow` (200 after 1.5 seconds) and `failure` (503). Unknown scenarios return 422. Omit `--profile demo` when you only need the base stack. Shut down with `docker compose --profile demo down`; the database volume persists.
+The demo target accepts `?scenario=healthy` for HTTP 200, `?scenario=slow` for HTTP 200 after 1.5 seconds, and `?scenario=failure` for HTTP 503. Stop the API with `docker compose stop api` and reload the web page to observe the unavailable state. Restore it with `docker compose start api`.
 
-### Seed and exercise the database
+Run `docker compose --profile demo down` to stop the stack. PostgreSQL data stays in the Compose volume.
 
-PostgreSQL initializes `db/001_initial.sql` when its volume is first created. The API liveness endpoint is independent of the database. The seed inserts a disabled fixture account, a disabled monitor and eight synthetic results from 10:00–10:07 UTC on December 13, 2026. Five succeeded. There are no demo credentials.
+## Repository layout
 
-```powershell
-1..2 | ForEach-Object {
-    Get-Content -Raw db/seed_demo.sql |
-        docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U traceops -d traceops -f -
-    if ($LASTEXITCODE -ne 0) { throw "Demo seed failed" }
-}
-Get-Content -Raw db/test_schema.sql |
-    docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U traceops -d traceops -f -
-```
+| Path | Purpose |
+| --- | --- |
+| [`apps/web`](apps/web) | Next.js App Router, TypeScript, and Tailwind CSS |
+| [`apps/api`](apps/api) | FastAPI control service, isolated demo app, and Python tests |
+| [`db`](db) | PostgreSQL schema, repeatable demo seed, and database checks |
+| [`docs`](docs) | Architecture, development guide, roadmap, and acceptance criteria |
 
-## Run locally without Docker
+## Engineering documentation
 
-Use Node.js 24 and Python 3.12. Open two terminals from the repository root.
-
-API terminal
-
-```powershell
-Set-Location apps/api
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m uvicorn traceops.main:app --port 8000
-```
-
-Web terminal
-
-```powershell
-Set-Location apps/web
-npm.cmd ci
-npm.cmd run lint
-npm.cmd run typecheck
-npm.cmd run build
-npm.cmd run dev
-```
-
-Visit `http://localhost:3000`. Stop the API and reload to exercise the unavailable state. To launch the demo target in another terminal, run `.\.venv\Scripts\python.exe -m uvicorn traceops.demo:app --port 8001` from `apps/api`.
-
-The web app defaults to `http://127.0.0.1:8000`. To override the origin, copy `apps/web/.env.example` to `apps/web/.env.local` and edit `TRACEOPS_API_BASE_URL`. Compose sets the origin to the internal API service name. The variable is read by the Next.js server.
-
-## Design decisions
-
-- **What does the scaffold prove?** A page request reaches the Next.js server, which fetches a bounded liveness response from FastAPI. Page rendering still succeeds when FastAPI is unavailable. A future database readiness route can check whether it is safe to serve data.
-- **Why isolate the simulator?** Its fixed scenarios reproduce status and latency changes without targeting a third-party service. A separate local process keeps the simulator route out of the control API.
-- **Why enforce idempotency in SQL?** A uniqueness constraint protects stored check slots even if two writes race. The partial unique index lets a monitor retain incident history while allowing one open incident of each kind.
-- **Why add one worker and the ML model later?** A process with its own lifecycle can run probes independently of request handlers. Shipping a measurable rule first gives Isolation Forest a comparison point and gives new monitors a cold-start path.
-
-Read [the CI workflow](.github/workflows/ci.yml) for the automated checks. It runs on pushes and pull requests after the code is in GitHub.
+- [Architecture](docs/architecture.md) covers service boundaries, session security, outbound request policy, and incident semantics.
+- [Development guide](docs/development.md) covers native setup, configuration, demo data, and verification commands.
+- [Roadmap](docs/roadmap.md) and [acceptance criteria](docs/acceptance.md) define milestones and expected behavior.
+- [GitHub Actions](https://github.com/saiabhishek-D/traceops-ai/actions) runs web lint and type checks, the production build, Python tests, and PostgreSQL schema checks on pushes and pull requests.

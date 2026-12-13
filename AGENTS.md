@@ -18,5 +18,5 @@
 
 - From `apps/web`, run `npm ci`, `npm run lint`, `npm run typecheck` and `npm run build`.
 - From `apps/api`, install `requirements-dev.txt` into a virtual environment and run `python -m pytest -q`.
-- After schema changes, apply migrations on a clean PostgreSQL database, run the seed twice, and execute `db/test_schema.sql`. Use the root README commands to repeat the database check.
+- After schema changes, apply migrations on a clean PostgreSQL database, run the seed twice, and execute `db/test_schema.sql`. Use the [development guide](docs/development.md) to repeat the database check.
 - Add focused regression tests for changed security and product behavior. Use a fake clock and controlled target fixtures where appropriate.
