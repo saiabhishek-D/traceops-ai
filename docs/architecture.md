@@ -2,7 +2,22 @@
 
 ## Current execution
 
-A browser requests the Next.js App Router page. Its server component fetches FastAPI's `GET /healthz` using an operator-configured origin and renders the result. The fetch has a 1.5-second deadline and refuses redirects. Liveness reports that the API process responds. PostgreSQL runs independently and the UI performs no database queries. The optional demo ASGI app provides fixed healthy, slow and HTTP failure responses.
+The Next.js App Router renders the dashboard shell and eight workspace routes. The browser calls `GET /api/control-status` on load or refresh. The route handler checks FastAPI's `GET /healthz` using the operator-configured origin, a 1.5-second deadline, and redirects disabled. PostgreSQL runs independently. The optional demo ASGI app provides fixed healthy, slow and HTTP failure responses.
+
+### Frontend boundaries
+
+| Location | Responsibility |
+| --- | --- |
+| `apps/web/app` | App Router entry points, metadata, and the same-origin liveness route |
+| `apps/web/components/dashboard` | Shared shell, workspace state, route views, and lazy-loaded Recharts components |
+| `apps/web/components/ui` | Shadcn-style source components with Radix behavior for dialogs and menus, plus shared button styling |
+| `apps/web/lib/monitoring` | Typed data contract, demo adapter, fixtures, input normalization, and formatting |
+
+The demo adapter generates deterministic time buckets from synthetic request counts. Uptime and average latency are calculated from those counts, and percentage changes compare equal-length windows. The service availability chart uses the latest inventory states. A new monitor starts in **Pending** because it has no observed checks. Browser storage owns only demo edits and display preferences.
+
+### Day 3 integration
+
+Add a FastAPI-backed implementation of `MonitoringClient` behind same-origin Next.js routes. Map authenticated API responses into the existing workspace, telemetry, monitor, and incident types at the adapter boundary. Define response schemas and contract tests for validation failures, unauthorized requests, unavailable telemetry, and empty results. Keep demo storage independent and switch the UI's source labels only when the corresponding data comes from FastAPI. Probes and outbound target enforcement belong in the worker.
 
 ## Proposed MVP topology
 

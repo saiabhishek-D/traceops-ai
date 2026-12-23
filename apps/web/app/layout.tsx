@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { DashboardShell } from "../components/dashboard/shell";
+import { WorkspaceProvider } from "../components/dashboard/workspace";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -10,7 +12,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <html lang="en">
-      <body className="font-sans antialiased">{children}</body>
+      <body className="antialiased">
+        <WorkspaceProvider><DashboardShell>{children}</DashboardShell></WorkspaceProvider>
+      </body>
     </html>
   );
 }

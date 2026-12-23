@@ -33,7 +33,9 @@ On PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`. Open [localho
 | `POSTGRES_PASSWORD` | Root `.env` | Password for the local PostgreSQL instance started by Compose. |
 | `TRACEOPS_API_BASE_URL` | `apps/web/.env.local` for native development | Server-side origin of the control API. Defaults to `http://127.0.0.1:8000`. Compose sets it to `http://api:8000`. |
 
-The web page fetches `/healthz` on each load with a 1.5-second deadline. This endpoint reports whether the FastAPI process responds. The current endpoint makes no database connection.
+The browser requests `/api/control-status` on load and refresh. The Next.js route handler fetches FastAPI's `/healthz` with a 1.5-second deadline. This endpoint reports process liveness and makes no database connection.
+
+The dashboard uses an independent set of synthetic fixtures. Browser-local monitor and incident edits, alert read states, activity entries, and theme preferences persist across reloads. Imported SQL fixtures are available for database checks and future API integration.
 
 ## Demo data and schema checks
 
@@ -61,5 +63,8 @@ The checks confirm repeatable seeding, rejection of duplicate check slots and op
 | Component | Commands |
 | --- | --- |
 | Web, from `apps/web` | `npm ci`, `npm run lint`, `npm run typecheck`, `npm run build` |
+| Dashboard browser tests, from `apps/web` | `npx playwright install chromium`, then `npm run test:e2e` after building |
 | API, from `apps/api` | Install `requirements-dev.txt` in the virtual environment, then run `python -m pytest -q` |
 | Database, from the repository root | Run the schema checks above against a fresh local database |
+
+Set `TRACEOPS_BROWSER_CHANNEL=msedge` to use an installed Microsoft Edge browser. The browser suite launches the standalone production build and controls the liveness response in its refresh test so it can run independently of FastAPI. For a live smoke check, run FastAPI and the web app together, verify **API reachable**, stop FastAPI, then refresh and verify **API unavailable**.

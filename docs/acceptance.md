@@ -10,6 +10,16 @@
 | The baseline schema applies to a fresh database, demo seeding twice yields eight checks, and core database invariants hold. | Apply the schema, seed twice and run `db/test_schema.sql`. |
 | The Compose recipe binds public-facing local ports to loopback and keeps the demo opt-in. The repository has lint, build, API test and database CI checks. | Bring Compose up from a clean environment with and without the demo profile. Confirm CI after pushing to GitHub. |
 
+## Day 2 dashboard
+
+| Area | Observable behavior |
+| --- | --- |
+| Navigation and layout | All eight destinations render directly. The sidebar can collapse on desktop and open as a dialog on mobile. The layout fits a 320 px viewport without horizontal scrolling. |
+| Overview | All four time ranges update charts and summary metrics. Chart values are available through keyboard-accessible tooltips. The availability breakdown shows current service status counts. |
+| Demo mutations | Monitor creation validates inputs, changes survive a reload, and deletion requires confirmation. Incident updates append a timeline event. Alerts can be marked read. |
+| Source labeling | The workspace labels monitoring data as simulated and identifies simulated ML confidence and explanations. The separate liveness indicator follows the result of FastAPI's health check. |
+| Failure and empty states | The UI displays empty filtered results and offers a retry or fixture restore when demo state cannot load. |
+
 ## MVP
 
 | Area | Observable behavior |

@@ -5,9 +5,10 @@
 | Dates in December 2026 | Milestone | Exit evidence |
 | --- | --- | --- |
 | 13 | Scaffold Next.js, FastAPI, Compose, SQL schema, demo target and CI workflow. | Local builds and tests, liveness smoke, and repeatable fixtures. Record checks still pending. |
+| Day 2 | Build the dashboard against a typed demo adapter and preserve real control API liveness. | Exercise all routes, monitor editing, incident triage, chart filters, and responsive layouts against the production build. |
 | 14–16 | Add database access, session authentication, monitor ownership and validated CRUD. | Integration tests prove cross-account reads and writes are blocked and logout revokes the session. |
 | 17–19 | Add the single worker, outbound security policy, check persistence, uptime/latency aggregates and availability incidents. | Rehearse a full local healthy → failing → recovering sequence and verify one open and one resolve event. |
-| 20–21 | Build the dashboard and incident timeline. | Observe changes through polling, verify empty/stale states and check the demo at mobile and desktop widths. |
+| 20–21 | Connect the dashboard and incident timeline to persisted monitoring data. | Observe changes through polling, verify empty and stale states, and check the integrated dashboard at mobile and desktop widths. |
 | 22 | Add latency rules and compare Scikit-learn Isolation Forest with the baseline. | Record a deterministic holdout comparison and prove the cold-start fallback. |
 | 23–24 | Freeze feature work, run a clean-clone rehearsal, fix regressions and prepare a short walkthrough. | Save test output and a recording or screenshots. Show the incident timeline and explain the trade-offs. |
 
