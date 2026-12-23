@@ -13,8 +13,8 @@ The working tree continued from Day 2 commit `086452f`. The original FastAPI sim
 | 7. Controlled demonstration | Completed and verified locally | The native smoke covered healthy probes, latency spikes, HTTP 500, and recovery. Timeout behavior passed in the unit suite. The simulator exposes a bounded timeout scenario for the container run. |
 | 8. Docker | Partial | Added multi-stage images, a private PostgreSQL volume, migrations, health checks, and a Compose smoke job. Docker is unavailable in the desktop environment. Hosted Linux CI will verify the stack. |
 | 9. Testing and security | Partial | 17 Python tests, six Playwright tests, lint, strict TypeScript, and the production build passed before the final deployment configuration. Final CI and release audit remain. |
-| 10. Public deployment | Partial | Reused Vercel project `traceops-ai` on ADPS Hobby and Neon project `purple-surf-00480704` on Sai Free. The reserved domain is `traceops-ai-gamma.vercel.app`. Production environment entries and disabled Vercel SSO protection were confirmed. Deployment and HTTPS smoke are pending. |
-| 11. Documentation | Partial | Carry existing dashboard screenshots forward. Update release README, architecture, ER diagram, deployment and interview guides after verification. |
+| 10. Public deployment | Partial | [Public Vercel app](https://traceops-ai-gamma.vercel.app) is live with private FastAPI, a Docker-backed Vercel Daemon and Neon PostgreSQL. The HTTPS smoke confirmed Origin enforcement, Secure cookie settings, tenant isolation, worker persistence, and real telemetry. The production controlled incident drill remains. |
+| 11. Documentation | Partial | Updated README, architecture, ER diagram, development guide, API reference, runbook, and interview preparation. Final deployment and CI evidence is being added. |
 
 ## Recorded execution
 
@@ -22,4 +22,6 @@ The working tree continued from Day 2 commit `086452f`. The original FastAPI sim
 - The Python backend suite passed 17 tests.
 - The six browser tests passed against the standalone production build.
 - The live browser and the native workflow smoke completed against a real FastAPI process, worker, controlled target, and PostgreSQL database.
-- Local Node lint, TypeScript, and `next build` passed. No hosted result is marked verified here.
+- Local Node lint, TypeScript, and `next build` passed.
+- Vercel deployment of `437a52a` reached Ready. The production domain returned HTTP 200 anonymously and its workspace endpoint returned HTTP 401. Registration and sign-out worked over HTTPS. Two test accounts demonstrated tenant isolation and a real HTTP 200 check persisted to Neon. The smoke archived its monitor and revoked both sessions.
+- [GitHub Actions run 51367890803](https://github.com/saiabhishek-D/traceops-ai/actions/runs/51367890803) passed all three jobs for `437a52a`, including Docker image builds, PostgreSQL migration and schema checks, and the controlled worker workflow inside Compose.

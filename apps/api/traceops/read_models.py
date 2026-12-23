@@ -40,10 +40,12 @@ def workspace(db: Session, user: User) -> WorkspaceView:
         Incident.monitor_id.in_(ids), Incident.kind == "latency", Incident.resolved_at.is_(None),
     )))
     monitors = []
+    observed_at = now()
     for monitor in monitor_rows:
         check = latest_by_id.get(monitor.id)
         status = "Pending"
-        if check and monitor.enabled:
+        stale = bool(check and monitor.enabled and observed_at - check.checked_at > timedelta(seconds=monitor.interval_seconds * 2 + 15))
+        if check and monitor.enabled and not stale:
             if check.outcome == "ok":
                 status = "Degraded" if monitor.id in degraded else "Healthy"
             else:
@@ -54,6 +56,7 @@ def workspace(db: Session, user: User) -> WorkspaceView:
             status=status, httpStatus=check.status_code if check else None,
             latency=check.latency_ms if check else None, uptime=uptime_by_id.get(monitor.id),
             checkedAt=check.checked_at if check else None,
+            outcome=check.outcome if check else None, stale=stale,
         ))
 
     incident_rows = db.execute(select(Incident, Monitor).join(Monitor).where(

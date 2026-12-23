@@ -77,11 +77,14 @@ def run(web: str, demo: str, token: str, native: bool) -> None:
         subprocess.run(["docker", "compose", "exec", "-T", "worker", "python", "-m", "traceops.seed_baseline", email], cwd=root, check=True)
 
     try:
-        for value, status, count in [("spike", 200, 2), ("error", 500, 3), ("normal", 200, 2)]:
+        for value, status, count in [("spike", 200, 2), ("error", 500, 3), ("downtime", None, 1), ("normal", 200, 2)]:
             mode(value)
             for _ in range(count):
                 queue(monitor_id)
-                last = wait_check(monitor_id, last, lambda row: row["httpStatus"] == status)["checkedAt"]
+                last = wait_check(
+                    monitor_id, last,
+                    lambda row: row["httpStatus"] == status and (status is not None or row["outcome"] == "timeout"),
+                )["checkedAt"]
             snapshot = api("workspace")
             if value == "spike":
                 assert len(snapshot["anomalies"]) >= 2 and any(
@@ -95,7 +98,7 @@ def run(web: str, demo: str, token: str, native: bool) -> None:
         assert len(snapshot["incidents"]) == 2 and all(item["status"] == "Resolved" for item in snapshot["incidents"])
         assert len(snapshot["notices"]) == 4
         report = api("telemetry?range=1h")["current"]
-        assert report["failures"] >= 3 and 0 < report["uptime"] < 100
+        assert report["failures"] >= 4 and 0 < report["uptime"] < 100
         assert all(item["read"] for item in api("alerts/read", "POST")["notices"])
         api("monitors/" + monitor_id, "DELETE")
         api("auth/logout", "POST", expected=204)

@@ -126,7 +126,9 @@ export function Services({ workspace, query, isMonitorView }: { workspace: Works
       : <table className="monitor-table" role="table"><thead><tr><th scope="col">Service / Endpoint</th><th scope="col">Status</th><th scope="col">HTTP</th><th scope="col">Response</th><th scope="col">Uptime</th><th scope="col">Last checked</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
         <tbody>{filtered.map((monitor) => <tr key={monitor.id} role="row">
           <th scope="row" role="rowheader"><div className="service-identity"><span className="service-glyph"><Activity size={17} /></span><span><strong>{monitor.name}</strong><small title={monitor.endpoint}>{monitor.endpoint}</small></span></div></th>
-          <td role="cell" data-label="Status"><Badge label={monitor.enabled === false ? "Paused" : monitor.status} tone={statusTone[monitor.status]} /></td>
+          <td role="cell" data-label="Status"><Badge label={
+            monitor.enabled === false ? "Paused" : monitor.stale ? "Stale" : monitor.outcome === "blocked" ? "Blocked" : monitor.status
+          } tone={monitor.stale ? "warning" : statusTone[monitor.status]} /></td>
           <td role="cell" data-label="HTTP"><span className="http-code">{monitor.httpStatus ?? "—"}</span></td>
           <td role="cell" data-label="Response">{monitor.latency === null ? "—" : monitor.latency + " ms"}</td>
           <td role="cell" data-label="Uptime">{monitor.uptime === null ? "—" : monitor.uptime.toFixed(2) + "%"}</td>

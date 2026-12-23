@@ -12,6 +12,7 @@ interface WorkspaceContext {
   setWorkspace: (value: Workspace) => void;
   error: string | null;
   refreshing: boolean;
+  refreshVersion: number;
   refresh: () => Promise<void>;
   apiStatus: ApiStatus;
   theme: Theme;
@@ -28,6 +29,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [workspace, setWorkspaceState] = useState<Workspace | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(true);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
   const [theme, setThemeState] = useState<Theme>("light");
   const [mode, setMode] = useState<"demo" | "live" | null>(null);
@@ -70,6 +72,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     active.current = controller;
     setRefreshing(true);
+    setRefreshVersion((version) => version + 1);
     setError(null);
     setApiStatus("checking");
 
@@ -124,7 +127,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh, setTheme]);
 
-  return <Context.Provider value={{ workspace, setWorkspace, error, refreshing, refresh, apiStatus, theme, setTheme, mode, authRequired, signOut }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ workspace, setWorkspace, error, refreshing, refreshVersion, refresh, apiStatus, theme, setTheme, mode, authRequired, signOut }}>{children}</Context.Provider>;
 }
 
 export function useWorkspace() {

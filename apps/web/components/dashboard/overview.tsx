@@ -8,6 +8,7 @@ import { monitoringClient } from "../../lib/monitoring/client";
 import { dateLabel, number } from "../../lib/monitoring/format";
 import { ranges, statuses, type Range, type Telemetry, type Workspace } from "../../lib/monitoring/types";
 import { Badge, Empty, ErrorState, PageHeader, Skeleton, statusTone } from "./common";
+import { useWorkspace } from "./workspace";
 
 const Trend = dynamic(() => import("./charts").then((module) => module.TrendChart), { loading: () => <div className="skeleton chart-skeleton" /> });
 const Availability = dynamic(() => import("./charts").then((module) => module.AvailabilityChart));
@@ -47,6 +48,7 @@ function ChartCard({ index, data, range, demo }: { index: number; data: Telemetr
 }
 
 export function Overview({ workspace }: { workspace: Workspace }) {
+  const { refreshVersion } = useWorkspace();
   const [range, setRange] = useState<Range>("24h");
   const [snapshot, setSnapshot] = useState<{ range: Range; data: Telemetry } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -69,7 +71,7 @@ export function Overview({ workspace }: { workspace: Workspace }) {
       if (document.visibilityState === "visible") void load();
     }, 10000);
     return () => { current = false; window.clearInterval(timer); };
-  }, [range, attempt, demo]);
+  }, [range, attempt, demo, refreshVersion]);
 
   const data = snapshot?.range === range ? snapshot.data : null;
   const active = workspace.incidents.filter((item) => item.status !== "Resolved");

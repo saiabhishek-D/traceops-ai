@@ -1,48 +1,45 @@
 # TraceOps AI
 
-API monitoring and incident detection built with Next.js, FastAPI, and PostgreSQL. The project is designed to turn scheduled HTTP checks into latency measurements, uptime summaries, and a traceable incident history.
+TraceOps AI monitors HTTP endpoints and records changes in availability and latency. Operators can configure checks, review the evidence behind incidents, and follow recovery from the same dashboard.
 
-The dashboard includes interactive latency, uptime, request outcome, error rate, availability, and anomaly charts. It also includes a searchable service inventory, browser-local monitor editing, incident timelines, anomaly explanations, alerts, and an activity log.
+![TraceOps AI dashboard in demo mode](docs/screenshots/dashboard.png)
 
-Monitoring data and ML confidence scores come from labeled demo fixtures. The control API indicator checks the real FastAPI process through a same-origin Next.js endpoint. Authentication, persisted monitors, and scheduled checks are tracked in the [roadmap](docs/roadmap.md).
+The screenshot shows the browser-local demo. The live workspace reads PostgreSQL through FastAPI. Its latency signals show the detector and raw score, plus the number of seeded samples when a controlled baseline is present.
 
-![TraceOps AI overview showing metric cards, latency history, service availability, and active incidents](docs/screenshots/dashboard.png)
+## Features
 
-[Dark-mode service inventory on mobile](docs/screenshots/services-mobile.png)
+- Account-scoped monitors with scheduled and on-demand checks.
+- Availability and latency charts, per-monitor status, incident timelines, activity, and in-app alerts.
+- Isolation Forest and median absolute deviation detection with evidence-based incident explanations.
+- An isolated simulator for healthy responses, slow responses, HTTP 500, and timeouts.
+- Compose services for Next.js, FastAPI, a dedicated monitoring worker, and PostgreSQL.
 
 ## Quick start
 
-Install Docker with the Compose plugin. From the repository root, copy `.env.example` to `.env` and set a local `POSTGRES_PASSWORD`.
+Copy `.env.example` to `.env`. Set `POSTGRES_PASSWORD` to a generated local password. Set `TRACEOPS_ALLOWED_HOSTS` to the comma-separated HTTPS hostnames you are authorized to monitor.
 
 ```sh
-docker compose --profile demo up --build -d --wait
+docker compose up --build -d
+docker compose ps
 ```
 
-| Service | Local URL |
+Open [the dashboard](http://localhost:3000) and create a local workspace account. Use [Swagger UI](http://localhost:8000/docs) to inspect the REST API. The API also exposes `/healthz` for process liveness and `/readyz` for schema readiness.
+
+To exercise failure and recovery on a local stack, follow the [controlled demo instructions](docs/development.md#controlled-demo).
+
+## Architecture
+
+Next.js provides the dashboard and same-origin API relay. FastAPI validates sessions and enforces workspace ownership. The worker claims due monitors in PostgreSQL, runs bounded asynchronous HTTPX probes, and commits the result and incident transitions together. The browser polls workspace state while its tab is visible.
+
+| Layer | Stack |
 | --- | --- |
-| Web application | [localhost:3000](http://localhost:3000) |
-| API liveness | [localhost:8000/healthz](http://localhost:8000/healthz) |
-| OpenAPI reference | [localhost:8000/docs](http://localhost:8000/docs) |
-| Demo target | [localhost:8001/probe](http://localhost:8001/probe) |
+| Dashboard | Next.js, TypeScript, Tailwind CSS, Recharts, and Radix primitives |
+| Control API | FastAPI, Pydantic, SQLAlchemy, and Alembic |
+| Worker | Python asyncio, HTTPX, and Scikit-learn |
+| Persistence and delivery | PostgreSQL, Docker Compose, GitHub Actions, Vercel, and Neon |
 
-Explore sample data on the dashboard. Add or edit a monitor from **Services** or **API Monitors**. Use **Refresh workspace** to recheck FastAPI liveness. To test the unavailable state, stop the API with `docker compose stop api`. Restore it with `docker compose start api`.
+Read the [system and database diagrams](docs/architecture.md), [API reference](docs/api.md), [development guide](docs/development.md), and [deployment runbook](docs/deployment.md). The [release checklist](PROGRESS.md) records which checks were executed and their results. See [interview preparation](INTERVIEW_PREP.md) for design trade-offs and evidence-based resume bullets.
 
-The isolated demo target accepts `?scenario=healthy` for HTTP 200, `?scenario=slow` for HTTP 200 after 1.5 seconds, and `?scenario=failure` for HTTP 503.
+## Operational limits
 
-Run `docker compose --profile demo down` to stop the stack. PostgreSQL data stays in the Compose volume.
-
-## Repository layout
-
-| Path | Purpose |
-| --- | --- |
-| [`apps/web`](apps/web) | Next.js App Router, TypeScript, Tailwind CSS, Shadcn UI primitives, Recharts, and Playwright |
-| [`apps/api`](apps/api) | FastAPI control service, isolated demo app, and Python tests |
-| [`db`](db) | PostgreSQL schema, repeatable demo seed, and database checks |
-| [`docs`](docs) | Architecture, development guide, roadmap, and acceptance criteria |
-
-## Engineering documentation
-
-- [Architecture](docs/architecture.md) covers service boundaries, session security, outbound request policy, and incident semantics.
-- [Development guide](docs/development.md) covers native setup, configuration, demo data, and verification commands.
-- [Roadmap](docs/roadmap.md) and [acceptance criteria](docs/acceptance.md) define milestones and expected behavior.
-- [GitHub Actions](https://github.com/saiabhishek-D/traceops-ai/actions) runs web lint and type checks, the production build, dashboard browser tests, Python tests, and PostgreSQL schema checks.
+Targets require an operator-approved hostname. Uptime is the fraction of eligible probes that succeeded over the selected window, so it depends on sample cadence and excludes policy blocks. The detector needs historical samples and its score is an outlier measure. Alert delivery is in-app. The project does not include password recovery, data retention automation, or a high-availability database deployment.

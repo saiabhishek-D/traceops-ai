@@ -19,6 +19,8 @@ export interface Monitor extends MonitorInput {
   latency: number | null;
   uptime: number | null;
   checkedAt: string | null;
+  outcome?: "ok" | "http_error" | "timeout" | "network_error" | "blocked" | null;
+  stale?: boolean;
 }
 
 export interface TimelineEvent { at: string; title: string; detail: string }

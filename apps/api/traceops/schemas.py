@@ -51,6 +51,8 @@ class MonitorView(BaseModel):
     latency: int | None
     uptime: float | None
     checkedAt: datetime | None
+    outcome: Literal["ok", "http_error", "timeout", "network_error", "blocked"] | None
+    stale: bool
 
 
 class IncidentUpdate(Input):
