@@ -2,9 +2,13 @@
 
 TraceOps AI monitors HTTP endpoints and records changes in availability and latency. Operators can configure checks, review the evidence behind incidents, and follow recovery from the same dashboard.
 
+[Live application](https://traceops-ai-gamma.vercel.app) · [Release evidence](PROGRESS.md)
+
 ![TraceOps AI dashboard in demo mode](docs/screenshots/dashboard.png)
 
 The screenshot shows the browser-local demo. The live workspace reads PostgreSQL through FastAPI. Its latency signals show the detector and raw score, plus the number of seeded samples when a controlled baseline is present.
+
+[Mobile dashboard in dark mode](docs/screenshots/services-mobile.png)
 
 ## Features
 
@@ -40,6 +44,10 @@ Next.js provides the dashboard and same-origin API relay. FastAPI validates sess
 
 Read the [system and database diagrams](docs/architecture.md), [API reference](docs/api.md), [development guide](docs/development.md), and [deployment runbook](docs/deployment.md). The [release checklist](PROGRESS.md) records which checks were executed and their results. See [interview preparation](INTERVIEW_PREP.md) for design trade-offs and evidence-based resume bullets.
 
+The [release CI run](https://github.com/saiabhishek-D/traceops-ai/actions/runs/51369107138) passed 17 Python tests, six browser tests, frontend lint and type checks, the production build, and the full Docker Compose monitoring workflow.
+
 ## Operational limits
 
 Targets require an operator-approved hostname. Uptime is the fraction of eligible probes that succeeded over the selected window, so it depends on sample cadence and excludes policy blocks. The detector needs historical samples and its score is an outlier measure. Alert delivery is in-app. The project does not include password recovery, data retention automation, or a high-availability database deployment.
+
+Services and API Monitors use the same persisted resource. Grouping multiple endpoints under one service is future work.

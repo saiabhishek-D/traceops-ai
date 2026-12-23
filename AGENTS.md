@@ -3,13 +3,13 @@
 ## Scope
 
 - Read [the roadmap](docs/roadmap.md) and [acceptance criteria](docs/acceptance.md) before starting work. Implement the requested milestone only.
-- Preserve a single repository with a Next.js UI, a FastAPI control API, PostgreSQL and a separate future worker process. Add dependencies when a milestone uses them.
+- Preserve a single repository with a Next.js UI, a FastAPI control API, PostgreSQL and a separate monitoring worker. Add dependencies when a milestone uses them.
 - Update the architecture, run commands and acceptance criteria when their contracts change. Report the environment, test evidence and any checks still pending.
 
 ## Boundaries
 
 - Keep authorization and owner-scoped data access in FastAPI. Validate in the API even when the browser validates the same input.
-- Keep monitoring network calls in the worker. Any future target policy must pass both enrollment and connect-time checks before user-provided URLs can be enabled.
+- Keep monitoring network calls in the worker. Enforce target policy at enrollment and again when connecting.
 - Keep the simulator opt-in and apart from the public control API. Use fixed, bounded modes and synthetic fixtures.
 - Read secrets from environment or a secret store. Keep session tokens, passwords, probe credentials and response bodies out of logs and fixtures.
 - Change the database through versioned SQL. Once a version is in use, add a migration for subsequent changes. Use UTC timestamps and preserve check and incident idempotency.

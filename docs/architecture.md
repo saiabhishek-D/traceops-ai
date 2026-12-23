@@ -45,6 +45,8 @@ HTTPS targets require an exact approved DNS hostname on port 443. The worker val
 
 The worker considers up to 192 recent non-blocked checks. Features are log-transformed latency and a rolling error share. The per-target Isolation Forest trains after 50 successful samples and caches the model for five minutes. The median and median absolute deviation provide a fallback after eight successful samples. A finding records the method, score, expected and actual latency, and how many baseline samples were seeded.
 
+A fixed synthetic holdout compared the combined model and fallback against cold-start MAD. Each detected 10 of 12 injected spikes and flagged none of 108 normal observations. This fixture showed equal results and supplies no production accuracy estimate. Reproduce it from `apps/api` with `python -m traceops.evaluate_detector` after installing worker dependencies.
+
 Three consecutive eligible failures open an availability incident. Two consecutive flagged successful probes open a latency incident. Two eligible successful probes resolve an availability incident. Resolving a latency incident additionally requires both probes to return to baseline. Acknowledgement adds an event and does not disable automatic recovery. The explanation reports observed evidence and investigation leads.
 
 ## Security and metrics
