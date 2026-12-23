@@ -32,7 +32,7 @@ export function Incidents({ workspace, incidentId }: { workspace: Workspace; inc
       actions={<label className="inline-field"><select aria-label="Filter incidents by severity" value={severity} onChange={(event) => setSeverity(event.target.value)}>
         {["All severities", "Critical", "Warning", "Informational"].map((item) => <option key={item}>{item}</option>)}</select></label>} />
     <div className="detail-grid">
-      <section className="panel record-list"><div className="card-header"><div><h2>Incident queue</h2><p>{list.length} demo records</p></div><CircleAlert size={18} className="muted" /></div>
+      <section className="panel record-list"><div className="card-header"><div><h2>Incident queue</h2><p>{list.length} {workspace.source === "demo" ? "demo records" : "records"}</p></div><CircleAlert size={18} className="muted" /></div>
         {!list.length ? <Empty title="No incidents" message="No incidents match this severity." /> : list.map((item) => <button key={item.id} type="button" className="record-button"
           aria-pressed={incident?.id === item.id} onClick={() => { setSelected(item.id); setError(""); }}>
           <span><small>{item.id} · {item.status}</small><strong>{item.title}</strong><small>{item.service} · {dateLabel(item.detectedAt)}</small></span>
@@ -64,21 +64,23 @@ export function Anomalies({ workspace }: { workspace: Workspace }) {
   const services = Array.from(new Set(workspace.anomalies.map((item) => item.service)));
   const history = workspace.anomalies.filter((item) => filter === "All services" || item.service === filter);
   const anomaly = history.find((item) => item.id === selected) ?? history[0];
+  const demo = workspace.source === "demo";
   return <>
     <PageHeader title="Anomaly Detection" description="Compare expected and observed latency signals."
       actions={<label className="inline-field"><select aria-label="Filter anomalies by service" value={filter} onChange={(event) => setFilter(event.target.value)}>{["All services", ...services].map((service) => <option key={service}>{service}</option>)}</select></label>} />
-    <div className="demo-notice"><ScanLine size={19} /><div><strong>Simulated ML results</strong><p>Confidence scores, baselines, and explanations are generated from demo fixtures.</p></div></div>
+    <div className="demo-notice"><ScanLine size={19} /><div><strong>{demo ? "Simulated ML results" : "Anomaly scores"}</strong><p>{demo ? "Confidence scores, baselines, and explanations are generated from demo fixtures." : "Higher scores indicate stronger deviations within the same detection method. Isolation Forest and MAD scores use different scales."}</p></div></div>
     <div className="detail-grid">
-      <section className="panel record-list"><div className="card-header"><div><h2>Anomaly history</h2><p>{history.length} detected demo signals</p></div><Clock3 size={18} className="muted" /></div>
-        {!history.length ? <Empty title="No anomalies" message="No simulated signals match the current filter." /> : history.map((item) => <button key={item.id} type="button" className="record-button"
+      <section className="panel record-list"><div className="card-header"><div><h2>Anomaly history</h2><p>{history.length} detected {demo ? "demo signals" : "signals"}</p></div><Clock3 size={18} className="muted" /></div>
+        {!history.length ? <Empty title="No anomalies" message="No signals match the current filter." /> : history.map((item) => <button key={item.id} type="button" className="record-button"
           aria-pressed={item.id === anomaly?.id} onClick={() => setSelected(item.id)}>
           <span><small>{item.service} · {dateLabel(item.at)}</small><strong>{item.title}</strong><small>{item.actual} ms observed · {item.expected} ms expected</small></span>
-          <Badge label={item.confidence + "% confidence"} tone="info" /></button>)}
+          <Badge label={"confidence" in item ? item.confidence + "% confidence" : "Score " + item.score.toFixed(3)} tone="info" /></button>)}
       </section>
       <section className="panel record-detail" aria-label="Anomaly explanation">
         {anomaly ? <>
-          <div className="detail-top"><Badge label="Demo signal" tone="info" /><span className="muted">{dateLabel(anomaly.at)}</span></div>
-          <h2>{anomaly.title}</h2><p className="muted">{anomaly.service} · {anomaly.confidence}% simulated confidence</p>
+          <div className="detail-top"><Badge label={"confidence" in anomaly ? "Demo signal" : anomaly.method === "isolation_forest" ? "Isolation Forest" : "MAD fallback"} tone="info" /><span className="muted">{dateLabel(anomaly.at)}</span></div>
+          <h2>{anomaly.title}</h2><p className="muted">{anomaly.service} · {"confidence" in anomaly ? anomaly.confidence + "% simulated confidence" : "Score " + anomaly.score.toFixed(3)}</p>
+          {"seededHistory" in anomaly && <p className="muted">{anomaly.historySize} baseline samples · {anomaly.seededHistory} seeded</p>}
           <div className="comparison" aria-label="Latency comparison">
             {[{ label: "Expected latency", value: anomaly.expected, color: "var(--chart-teal)" }, { label: "Observed latency", value: anomaly.actual, color: "var(--chart-violet)" }].map((item) => <div key={item.label}>
               <span>{item.label}<strong>{item.value} ms</strong></span><div className="comparison-track"><i style={{ width: item.value / Math.max(anomaly.actual, anomaly.expected) * 100 + "%", background: item.color }} /></div>

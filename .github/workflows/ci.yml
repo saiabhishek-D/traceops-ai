@@ -29,6 +29,19 @@ jobs:
 
   api:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: traceops
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+          POSTGRES_DB: traceops_test
+        ports: ["127.0.0.1:5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U traceops -d traceops_test"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      TRACEOPS_TEST_DATABASE_URL: postgresql://traceops:${{ github.run_id }}-${{ github.run_attempt }}@127.0.0.1:5433/traceops_test
     defaults:
       run:
         working-directory: apps/api
@@ -46,16 +59,28 @@ jobs:
 
   database:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
-      POSTGRES_PASSWORD: ci-only-ephemeral-password
+      TRACEOPS_DEMO_PROBE_URL: http://demo:8001/managed
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: docker compose up --wait --wait-timeout 90 db
-      - name: Apply demo fixture twice and test the schema
+      - name: Generate isolated runtime credentials
+        run: |
+          for name in POSTGRES_PASSWORD TRACEOPS_DEMO_TOKEN; do
+            value=$(openssl rand -hex 24)
+            echo "::add-mask::$value"
+            echo "$name=$value" >> "$GITHUB_ENV"
+          done
+      - run: docker compose --profile demo up --build -d --wait --wait-timeout 120
+      - name: Verify schema and constraints
         run: |
           cat db/seed_demo.sql db/seed_demo.sql db/test_schema.sql |
             docker compose exec -T db psql -X -v ON_ERROR_STOP=1 -U traceops -d traceops -f -
+      - name: Verify monitoring and recovery through the deployed containers
+        run: python scripts/workflow_smoke.py
+      - if: failure()
+        run: docker compose --profile demo logs --tail=70
       - if: always()
-        run: docker compose down --volumes
+        run: docker compose --profile demo down --volumes

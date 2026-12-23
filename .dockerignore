@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!apps/
+!apps/api/
+!apps/api/requirements.txt
+!apps/api/requirements-worker.txt
+!apps/api/alembic.ini
+!apps/api/traceops/
+!apps/api/traceops/*.py
+!apps/api/migrations/
+!apps/api/migrations/env.py
+!apps/api/migrations/versions/
+!apps/api/migrations/versions/*.py
+!db/
+!db/001_initial.sql

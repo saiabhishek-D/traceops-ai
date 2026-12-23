@@ -41,7 +41,7 @@ export function TrendChart({ title, points, range, series, unit, domain }:
         {series.map((item) => item.kind === "bar"
           ? <Bar key={item.key} dataKey={item.key} name={item.label} fill={item.color} radius={[4, 4, 0, 0]} maxBarSize={24} isAnimationActive={false} />
           : <Area key={item.key} type="monotone" dataKey={item.key} name={item.label} stroke={item.color} strokeWidth={2.5}
-              fill={"url(#" + id + item.key + ")"} dot={false} activeDot={{ r: 4 }} isAnimationActive={false} />)}
+              fill={"url(#" + id + item.key + ")"} dot={points.filter((point) => point[item.key] !== null).length < 2} activeDot={{ r: 4 }} isAnimationActive={false} />)}
       </ComposedChart>
     </ResponsiveContainer>
   </div>;

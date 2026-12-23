@@ -6,4 +6,5 @@ await cp(new URL("static/", build), new URL(".next/static/", standalone), { recu
 
 process.env.HOSTNAME = "127.0.0.1";
 process.env.PORT = process.argv[2] ?? "3100";
+process.env.TRACEOPS_DATA_MODE ??= "demo";
 await import(new URL("server.js", standalone).href);

@@ -5,7 +5,13 @@ export type Status = (typeof statuses)[number];
 export type Severity = "Critical" | "Warning" | "Informational";
 export type IncidentStatus = "Investigating" | "Monitoring" | "Resolved";
 
-export interface MonitorInput { name: string; endpoint: string }
+export interface MonitorInput {
+  name: string;
+  endpoint: string;
+  intervalSeconds?: number;
+  timeoutMs?: number;
+  enabled?: boolean;
+}
 export interface Monitor extends MonitorInput {
   id: string;
   status: Status;
@@ -27,21 +33,25 @@ export interface Incident {
   timeline: TimelineEvent[];
 }
 
-export interface Anomaly {
+interface AnomalyObservation {
   id: string;
   service: string;
   title: string;
   at: string;
-  confidence: number;
   expected: number;
   actual: number;
   explanation: string;
 }
+export type Anomaly = AnomalyObservation & (
+  { confidence: number } | { score: number; method: "isolation_forest" | "mad"; historySize: number; seededHistory: number }
+);
 
 export interface Activity { id: string; category: "Monitor" | "Incident" | "System"; title: string; at: string }
 export interface Notice { id: string; title: string; detail: string; at: string; read: boolean }
 export interface Workspace {
   source: "demo" | "live";
+  email?: string;
+  demoEnabled?: boolean;
   monitors: Monitor[];
   incidents: Incident[];
   anomalies: Anomaly[];
@@ -51,14 +61,14 @@ export interface Workspace {
 
 export interface MetricPoint {
   at: string;
-  latency: number;
-  uptime: number;
-  success: number;
-  error: number;
+  latency: number | null;
+  uptime: number | null;
+  success: number | null;
+  error: number | null;
   anomalies: number;
 }
 
-export interface Summary { latency: number; uptime: number; failures: number }
+export interface Summary { latency: number | null; uptime: number | null; failures: number }
 export interface Telemetry {
   points: MetricPoint[];
   current: Summary;

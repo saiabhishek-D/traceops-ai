@@ -1,25 +1,81 @@
 name: traceops-ai
 
+x-api-env: &api-env
+  PGHOST: db
+  PGPORT: "5432"
+  PGDATABASE: traceops
+  PGUSER: traceops
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
+  TRACEOPS_APP_ORIGIN: ${TRACEOPS_APP_ORIGIN:-http://localhost:3000}
+  TRACEOPS_ALLOWED_HOSTS: ${TRACEOPS_ALLOWED_HOSTS:-}
+  TRACEOPS_DEMO_PROBE_URL: ${TRACEOPS_DEMO_PROBE_URL:-}
+  TRACEOPS_INVITE_CODE: ${TRACEOPS_INVITE_CODE:-}
+
+x-api-build: &api-build
+  context: .
+  dockerfile: Dockerfile
+
 services:
   web:
     build: ./apps/web
     environment:
       TRACEOPS_API_BASE_URL: http://api:8000
-    ports:
-      - "127.0.0.1:3000:3000"
+      TRACEOPS_DATA_MODE: live
+    ports: ["127.0.0.1:3000:3000"]
     depends_on:
       api:
         condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/control-status').then(r=>r.json()).then(r=>{if(!r.reachable)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 6
 
   api:
-    build: ./apps/api
-    ports:
-      - "127.0.0.1:8000:8000"
+    build:
+      <<: *api-build
+      target: api
+    environment: *api-env
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/healthz', timeout=2).close()"]
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/readyz', timeout=2).close()"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 12
+
+  migrate:
+    build:
+      <<: *api-build
+      target: api
+    environment: *api-env
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  worker:
+    build:
+      <<: *api-build
+      target: worker
+    environment:
+      <<: *api-env
+      TRACEOPS_WORKER_CONCURRENCY: ${TRACEOPS_WORKER_CONCURRENCY:-6}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ["python", "-m", "traceops.worker"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time,sys; sys.exit(time.time()-os.stat('/tmp/traceops-worker-heartbeat').st_mtime>45)"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
 
   db:
     image: postgres:17
@@ -29,19 +85,23 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./db/001_initial.sql:/docker-entrypoint-initdb.d/001_initial.sql:ro
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "traceops", "-d", "traceops"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 12
 
   demo:
     profiles: [demo]
-    build: ./apps/api
-    command: ["python", "-m", "uvicorn", "traceops.demo:app", "--host", "0.0.0.0", "--port", "8001"]
-    ports:
-      - "127.0.0.1:8001:8001"
+    build:
+      <<: *api-build
+      target: api
+    environment:
+      TRACEOPS_DEMO_TOKEN: ${TRACEOPS_DEMO_TOKEN:-}
+    command: ["python", "-m", "uvicorn", "traceops.demo:app", "--host", "0.0.0.0", "--port", "8001", "--no-access-log"]
+    ports: ["127.0.0.1:8001:8001"]
+    restart: unless-stopped
 
 volumes:
   postgres_data:

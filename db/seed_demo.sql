@@ -9,7 +9,7 @@ INSERT INTO monitors (owner_id, name, target_url, enabled)
 SELECT id, 'Demo Checkout', 'http://demo:8001/probe', false
 FROM app_users
 WHERE email = 'demo-fixture@example.invalid' AND NOT is_active
-ON CONFLICT (owner_id, name) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 WITH fixture_monitor AS (
     SELECT monitors.id

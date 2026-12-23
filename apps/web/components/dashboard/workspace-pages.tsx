@@ -14,6 +14,7 @@ import type { Section } from "./navigation";
 import { Overview } from "./overview";
 import { Services } from "./services";
 import { ApiIndicator } from "./shell";
+import { SignIn } from "./sign-in";
 import { useWorkspace } from "./workspace";
 
 function Alerts({ workspace }: { workspace: Workspace }) {
@@ -30,7 +31,7 @@ function Alerts({ workspace }: { workspace: Workspace }) {
   }
 
   return <>
-    <PageHeader title="Alerts" description="Review notifications from the demo workspace."
+    <PageHeader title="Alerts" description={workspace.source === "demo" ? "Review demo notifications." : "Review persistent incident notifications."}
       actions={<Button onClick={() => void markRead()} disabled={!unread}>Mark all as read</Button>} />
     {error && <ErrorState message={error} />}
     <section className="panel simple-list">
@@ -46,7 +47,7 @@ function ActivityLog({ workspace }: { workspace: Workspace }) {
   const [category, setCategory] = useState("All activity");
   const activity = workspace.activity.filter((event) => category === "All activity" || category === event.category);
   return <>
-    <PageHeader title="Activity Logs" description="Review changes and simulated system events."
+    <PageHeader title="Activity Logs" description={workspace.source === "demo" ? "Review changes and simulated system events." : "Review monitor changes and incident transitions."}
       actions={<label className="inline-field"><select aria-label="Filter activity by category" value={category} onChange={(event) => setCategory(event.target.value)}>
         {["All activity", "Monitor", "Incident", "System"].map((item) => <option key={item}>{item}</option>)}</select></label>} />
     <section className="panel simple-list"><div className="card-header"><h2>Workspace activity</h2></div>
@@ -58,7 +59,8 @@ function ActivityLog({ workspace }: { workspace: Workspace }) {
 }
 
 function Settings() {
-  const { theme, setTheme, refresh, refreshing } = useWorkspace();
+  const { theme, setTheme, refresh, refreshing, workspace, signOut } = useWorkspace();
+  const demo = workspace?.source === "demo";
   return <>
     <PageHeader title="Settings" description="Manage appearance and inspect the current workspace connections." />
     <div className="settings-grid">
@@ -66,10 +68,12 @@ function Settings() {
         <div className="detail-actions"><Button aria-pressed={theme === "light"} onClick={() => setTheme("light")}><Sun size={17} />Light</Button>
           <Button aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}><Moon size={17} />Dark</Button></div>
       </section>
-      <section className="panel settings-card"><h2>Data sources</h2><p className="muted">Monitoring data is simulated. Control API liveness is checked against the configured FastAPI process.</p>
+      <section className="panel settings-card"><h2>Data sources</h2><p className="muted">{demo ? "Monitoring data is simulated in this browser." : "Monitoring results come from the configured worker and PostgreSQL."} The API indicator reports FastAPI process liveness.</p>
         <div className="detail-actions"><ApiIndicator /><Button disabled={refreshing} onClick={() => void refresh()}><RefreshCw size={16} />Check connection</Button></div>
       </section>
-      <section className="panel settings-card"><h2>Workspace profile</h2><p className="muted">TraceOps demo workspace. Account management and authentication are planned for backend integration.</p></section>
+      <section className="panel settings-card"><h2>Workspace profile</h2><p className="muted">{demo ? "TraceOps demo workspace" : workspace?.email}</p>
+        {!demo && <div className="detail-actions"><Button onClick={() => void signOut()}>Sign out</Button></div>}
+      </section>
     </div>
   </>;
 }
@@ -102,11 +106,12 @@ function WorkspaceError({ message }: { message: string }) {
 }
 
 export function WorkspacePage({ section }: { section: Section }) {
-  const { workspace, error, refresh } = useWorkspace();
+  const { workspace, error, refresh, mode, authRequired } = useWorkspace();
   const search = useSearchParams();
   let content;
-  if (section === "settings") content = <Settings />;
-  else if (!workspace) content = error ? <WorkspaceError message={error} /> : <Skeleton cards={6} />;
+  if (authRequired) content = <SignIn />;
+  else if (!workspace) content = error ? mode === "demo" ? <WorkspaceError message={error} /> : <ErrorState message={error} retry={() => void refresh()} /> : <Skeleton cards={6} />;
+  else if (section === "settings") content = <Settings />;
   else {
     const query = search.get("query") ?? "";
     const incident = search.get("incident") ?? "";
@@ -121,7 +126,8 @@ export function WorkspacePage({ section }: { section: Section }) {
     }
   }
   return <>
-    <div className="workspace-context"><span><i className="status-dot" />Demo workspace</span><span>Simulated monitoring data</span><span className="mobile-api"><ApiIndicator /></span></div>
+    <div className="workspace-context"><span><i className="status-dot" />{mode === "demo" ? "Demo workspace" : mode === "live" ? "Live workspace" : "Workspace"}</span>
+      {mode && <span>{mode === "demo" ? "Simulated monitoring data" : "Observed check results"}</span>}<span className="mobile-api"><ApiIndicator /></span></div>
     {error && workspace && <ErrorState message={error} retry={() => void refresh()} />}
     {content}
   </>;

@@ -77,7 +77,7 @@ function SearchDialog() {
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { workspace, refreshing, refresh, theme, setTheme } = useWorkspace();
+  const { workspace, refreshing, refresh, theme, setTheme, mode, signOut } = useWorkspace();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const page = navigation.find(({ path }) => path === pathname)?.title ?? "Workspace";
@@ -116,14 +116,17 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <DropdownTrigger asChild><Button variant="ghost" className="icon-button notification-trigger" aria-label={unread ? "Notifications, " + unread + " unread" : "Notifications"}><Bell size={18} />{unread > 0 && <i />}</Button></DropdownTrigger>
             <DropdownContent>
               <DropdownLabel>Notifications</DropdownLabel>
-              {notices.slice(0, 3).map((notice) => <DropdownItem asChild key={notice.id}><Link href="/alerts"><span>{notice.title}<small>{dateLabel(notice.at)} · Demo</small></span></Link></DropdownItem>)}
+              {notices.slice(0, 3).map((notice) => <DropdownItem asChild key={notice.id}><Link href="/alerts"><span>{notice.title}<small>{dateLabel(notice.at)}{mode === "demo" ? " · Demo" : ""}</small></span></Link></DropdownItem>)}
               {!notices.length && <DropdownLabel className="muted">No notifications</DropdownLabel>}
               <DropdownSeparator /><DropdownItem asChild><Link href="/alerts">View alerts <ArrowUpRight size={14} /></Link></DropdownItem>
             </DropdownContent>
           </Dropdown>
           <Dropdown>
-            <DropdownTrigger asChild><Button variant="ghost" className="profile-trigger" aria-label="Demo profile"><span className="avatar">TO</span><ChevronDown size={13} /></Button></DropdownTrigger>
-            <DropdownContent><DropdownLabel>TraceOps demo<small>Local workspace profile</small></DropdownLabel><DropdownSeparator /><DropdownItem asChild><Link href="/settings">Workspace settings</Link></DropdownItem></DropdownContent>
+            <DropdownTrigger asChild><Button variant="ghost" className="profile-trigger" aria-label={mode === "demo" ? "Demo profile" : "Workspace profile"}><span className="avatar">{workspace?.email?.slice(0, 2).toUpperCase() || "TO"}</span><ChevronDown size={13} /></Button></DropdownTrigger>
+            <DropdownContent><DropdownLabel>{mode === "demo" ? "TraceOps demo" : workspace?.email ?? "TraceOps account"}</DropdownLabel>
+              <DropdownSeparator /><DropdownItem asChild><Link href="/settings">Workspace settings</Link></DropdownItem>
+              {workspace?.email && <DropdownItem onSelect={() => void signOut()}>Sign out</DropdownItem>}
+            </DropdownContent>
           </Dropdown>
         </div>
       </header>
