@@ -22,7 +22,7 @@ The browser calls the web origin. FastAPI checks the original Origin header and 
 
 ## Verify a release
 
-1. Confirm the deployment is **Ready** and the domain opens in a fresh browser without a Vercel login.
+1. Confirm the intended Git commit is **Ready**, the domain opens in a fresh browser without a Vercel login, and `/demo` opens without an invitation.
 2. Confirm `/api/control-status` reports the bound API as reachable. Request `/api/backend/workspace` before signing in and expect 401.
 3. Register with the production invite, sign in, create a monitor for an approved endpoint you own, and request **Check now**. Confirm the worker persists a timestamp, status and latency.
 4. Verify that a second account has an empty inventory and receives 404 when addressing the first account's monitor. Sign out and repeat the unauthenticated request.

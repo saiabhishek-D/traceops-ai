@@ -30,9 +30,11 @@
 | Scheduled checks | An enabled monitor writes an outcome per due slot. Disabled monitors receive no new committed result. Simulated retries leave one row per slot and restart gaps appear as stale or missing data. |
 | Metrics | The eight fixture checks produce 62.5% observed uptime for the seeded window. Latency summaries count only successful checks. Empty windows and blocked probes have explicit UI states. |
 | Availability incidents | Three consecutive failed probes open a single incident, further failures leave it open, and two successful probes resolve it. The timeline contains one event per transition with its triggering check. |
-| Latency detection | With fewer than 50 valid baseline samples the fallback runs. Evaluate the model on a deterministic temporal holdout and report spike recall and normal false-positive rate against the rule. Replayed samples produce the same results with the same model config. |
+| Latency detection | With 8–49 successful baseline samples the fallback runs. Evaluate the combined detector and the cold-start fallback on a deterministic temporal holdout and record the confusion matrix, scoring time and method attribution. |
 | Dashboard | The active-tab dashboard reflects a committed check within ten seconds during a local demo, updates the incident timeline without reload, and shows data freshness if requests fail. |
 | Delivery | A fresh clone passes documented checks, CI passes in GitHub, and the recorded demo uses only local software and the controlled target. |
+| Public demo and live failures | An unauthenticated visitor can reach `/demo` from sign-in, manipulate simulated data in browser storage and reset it. Demo workspace actions issue zero control API or monitor target requests. Live API errors show a retryable error. |
+| Monitor reconfiguration | Metadata edits preserve the active lease and due slot. A result for a changed timeout or endpoint is discarded and the schedule resumes. The manual check cooldown still applies. |
 
 ## Optional criteria
 

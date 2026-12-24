@@ -14,7 +14,7 @@ flowchart LR
     Worker -. "Opt-in development target" .-> Demo["Controlled simulator"]
 ```
 
-The API owns authentication and workspace boundaries. The worker owns network probes. The browser sends poll requests to Next.js and receives only account-scoped snapshots. A separate fixture adapter supports browser-local demo mode.
+The API owns authentication and workspace boundaries. The worker owns network probes. The live browser sends poll requests to Next.js and receives only account-scoped snapshots. The public `/demo` route uses a fixture adapter in browser storage. Demo workspace reads, writes and refreshes use that adapter without requests to the control API or monitoring targets.
 
 ## Database
 
@@ -37,7 +37,7 @@ erDiagram
 
 ## Probe lifecycle
 
-Workers claim due rows with `FOR UPDATE SKIP LOCKED` and write lease tokens. HTTP work runs outside the database transaction. The commit phase verifies the lease and scheduled slot, records the result, evaluates incident transitions, and advances the schedule. A lost lease can cause a repeated network request. Database constraints and lease validation prevent a duplicate stored result.
+Workers claim due rows with `FOR UPDATE SKIP LOCKED` and write lease tokens. HTTP work runs outside the database transaction. The commit verifies lease ownership, slot, enablement, target revision and timeout. When a configuration change makes a probe obsolete, the worker discards it and advances the schedule. Edits preserve active leases and scheduled slots. A lost lease can cause a repeated network request. Database constraints and lease validation prevent a duplicate stored result.
 
 HTTPS targets require an exact approved DNS hostname on port 443. The worker validates DNS results, pins the selected public address, preserves the intended Host and TLS name, and rejects redirects. Pinned connections are kept independent across targets. The simulator alias resolves to a fixed operator-configured endpoint. The worker evaluates response headers and discards response bodies.
 
@@ -45,7 +45,7 @@ HTTPS targets require an exact approved DNS hostname on port 443. The worker val
 
 The worker considers up to 192 recent non-blocked checks. Features are log-transformed latency and a rolling error share. The per-target Isolation Forest trains after 50 successful samples and caches the model for five minutes. The median and median absolute deviation provide a fallback after eight successful samples. A finding records the method, score, expected and actual latency, and how many baseline samples were seeded.
 
-A fixed synthetic holdout compared the combined model and fallback against cold-start MAD. Each detected 10 of 12 injected spikes and flagged none of 108 normal observations. This fixture showed equal results and supplies no production accuracy estimate. Reproduce it from `apps/api` with `python -m traceops.evaluate_detector` after installing worker dependencies.
+A frozen synthetic baseline and forward holdout compared the combined detector with cold-start MAD. Both configurations detected 10 of 12 injected spikes and flagged none of 108 normal observations. MAD generated every finding in the combined configuration. Reproduce the experiment from `apps/api` with `python -m traceops.evaluate_detector` after installing worker dependencies. [Evaluation detail](../AUDIT_REPORT.md#machine-learning-evaluation)
 
 Three consecutive eligible failures open an availability incident. Two consecutive flagged successful probes open a latency incident. Two eligible successful probes resolve an availability incident. Resolving a latency incident additionally requires both probes to return to baseline. Acknowledgement adds an event and does not disable automatic recovery. The explanation reports observed evidence and investigation leads.
 

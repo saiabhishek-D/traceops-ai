@@ -19,4 +19,6 @@ Open `http://localhost:8000/docs` for generated Swagger UI or `/openapi.json` fo
 
 Monitor input includes `name`, `endpoint`, `intervalSeconds`, `timeoutMs`, and `enabled`. Intervals accept 30–3600 seconds. Timeouts accept 250–10000 milliseconds. Mutations require the configured application Origin and a valid session where applicable. Authentication returns a cookie rather than a browser-readable token.
 
+Editing a monitor preserves its due slot. The worker discards an in-flight result if the endpoint or timeout has changed before completion. A manual check queues work asynchronously and is subject to a 15-second per-monitor cooldown.
+
 Errors use `{"error":{"code":"…","message":"…"}}` with optional validation `fields`. Owner-scoped resources return 404 to other users. Unauthenticated requests return 401. A request may return 429 when throttled. A telemetry point without observations contains null rates and latency.

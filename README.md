@@ -1,12 +1,12 @@
 # TraceOps AI
 
-TraceOps AI monitors HTTP endpoints and records changes in availability and latency. Operators can configure checks, review the evidence behind incidents, and follow recovery from the same dashboard.
+TraceOps AI monitors HTTP endpoints and turns repeated failures or unusual latency into incidents that operators can investigate. It brings scheduled probes, historical evidence, triage and recovery into one dashboard.
 
-[Live application](https://traceops-ai-gamma.vercel.app) · [Release evidence](PROGRESS.md)
+[Try the interactive demo](https://traceops-ai-gamma.vercel.app/demo) · [Live workspace](https://traceops-ai-gamma.vercel.app) · [Audit report](AUDIT_REPORT.md)
 
 ![TraceOps AI dashboard in demo mode](docs/screenshots/dashboard.png)
 
-The screenshot shows the browser-local demo. The live workspace reads PostgreSQL through FastAPI. Its latency signals show the detector and raw score, plus the number of seeded samples when a controlled baseline is present.
+The screenshot shows the simulated workspace. The public demo needs no account, stores changes in the current browser, and offers a fixture reset in Settings. The invitation-based live workspace reads observed results from PostgreSQL through FastAPI.
 
 [Mobile dashboard in dark mode](docs/screenshots/services-mobile.png)
 
@@ -35,6 +35,31 @@ To exercise failure and recovery on a local stack, follow the [controlled demo i
 
 Next.js provides the dashboard and same-origin API relay. FastAPI validates sessions and enforces workspace ownership. The worker claims due monitors in PostgreSQL, runs bounded asynchronous HTTPX probes, and commits the result and incident transitions together. The browser polls workspace state while its tab is visible.
 
+```mermaid
+flowchart LR
+    Browser --> Web[Next.js]
+    Web --> API[Private FastAPI service]
+    API --> DB[(PostgreSQL)]
+    Worker[Monitoring worker] --> DB
+    Worker --> Target[Approved HTTPS targets]
+    Worker --> Detector[Isolation Forest and MAD]
+```
+
+```mermaid
+erDiagram
+    APP_USERS ||--o{ SESSIONS : owns
+    APP_USERS ||--o{ MONITORS : owns
+    APP_USERS ||--o{ ACTIVITY_LOG : sees
+    APP_USERS ||--o{ NOTIFICATIONS : receives
+    MONITORS ||--o{ CHECK_RESULTS : tracks
+    MONITORS ||--o{ INCIDENTS : affects
+    MONITORS ||--o{ ANOMALY_EVENTS : detects
+    CHECK_RESULTS ||--o| ANOMALY_EVENTS : scores
+    CHECK_RESULTS ||--o{ INCIDENT_EVENTS : supports
+    INCIDENTS ||--o{ INCIDENT_EVENTS : changes
+    INCIDENT_EVENTS ||--o| NOTIFICATIONS : emits
+```
+
 | Layer | Stack |
 | --- | --- |
 | Dashboard | Next.js, TypeScript, Tailwind CSS, Recharts, and Radix primitives |
@@ -42,9 +67,21 @@ Next.js provides the dashboard and same-origin API relay. FastAPI validates sess
 | Worker | Python asyncio, HTTPX, and Scikit-learn |
 | Persistence and delivery | PostgreSQL, Docker Compose, GitHub Actions, Vercel, and Neon |
 
-Read the [system and database diagrams](docs/architecture.md), [API reference](docs/api.md), [development guide](docs/development.md), and [deployment runbook](docs/deployment.md). The [release checklist](PROGRESS.md) records which checks were executed and their results. See [interview preparation](INTERVIEW_PREP.md) for design trade-offs and evidence-based resume bullets.
+Production uses Vercel for public Next.js, a private FastAPI service binding and one Docker-backed monitoring daemon. Neon provides PostgreSQL. [Architecture details](docs/architecture.md) · [API reference](docs/api.md) · [Development guide](docs/development.md) · [Deployment runbook](docs/deployment.md)
 
-The [release CI run](https://github.com/saiabhishek-D/traceops-ai/actions/runs/51369107138) passed 17 Python tests, six browser tests, frontend lint and type checks, the production build, and the full Docker Compose monitoring workflow.
+## Detection and evaluation
+
+The worker uses log latency and a rolling error share, with a minimum latency increase gate before scoring. Isolation Forest requires 50 successful historical samples and the median absolute deviation (MAD) fallback requires eight. Findings persist their method, raw score, expected and observed latency, and source counts for the baseline.
+
+A reproducible, forward 120-observation synthetic holdout produced 10 true positives, 108 true negatives, zero false positives and two false negatives for each configuration. Precision was 100%, recall 83.3%, F1 90.9% and false-positive rate 0% on that fixture. MAD produced all ten detections in the combined configuration. The holdout supplies no independent estimate of production performance. [Methodology and limits](AUDIT_REPORT.md#machine-learning-evaluation)
+
+## Security and verification
+
+FastAPI enforces ownership, Argon2id password hashes, revocable server-side sessions, and Origin checks for writes. The worker checks approved HTTPS hosts at enrollment and request time, validates DNS, pins the public address and refuses redirects. Seeded observations can train the detector and are excluded from live uptime and latency calculations. [Security and test evidence](AUDIT_REPORT.md) · [Release checklist](PROGRESS.md)
+
+The audit release passed 19 Python tests, eight Playwright tests, frontend lint and type checks, the production build and the full Docker Compose monitoring workflow. [GitHub Actions run](https://github.com/saiabhishek-D/traceops-ai/actions/runs/51502709384)
+
+Use [interview preparation](INTERVIEW_PREP.md) for the walkthrough, design trade-offs and resume bullets.
 
 ## Operational limits
 

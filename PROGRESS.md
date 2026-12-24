@@ -1,12 +1,15 @@
 # TraceOps AI release progress
 
-## Final production audit checkpoint
+## Final production audit
 
 - Inspected the original master prompt, contributor instructions, architecture, implementation, migration history and previous release evidence.
 - Added a separate browser-only demo and no-fallback browser regression tests. The demo can create, refresh and reset local monitors without backend or external requests.
 - Fixed monitor edits that unnecessarily rescheduled checks and cleared active leases. The PostgreSQL regression exercises cadence, in-flight results and the manual-check cooldown.
-- Lint, TypeScript and the production build passed locally. The re-run of the authenticated hosted workflow, Docker CI, and release evidence documentation are pending.
+- Nineteen Python tests, eight Playwright tests, lint, TypeScript and the production build passed locally. GitHub Actions passed all three jobs, including Docker builds, Compose networking and startup, schema tests and the full worker workflow. [GitHub Actions run 51502709384](https://github.com/saiabhishek-D/traceops-ai/actions/runs/51502709384)
+- Vercel marked runtime commit `874e0a6` Ready and attached the existing public domain. Verified live HTTPS app authentication, secure cookies, isolation and real telemetry; checked eight live routes at four widths and eight demo routes at five widths. [Vercel deployment](https://vercel.com/adps1/traceops-ai/D5azKTwTXpTivtc8n35ULtCqKBMT)
+- The hosted drill passed real HTTPS spike, HTTP 500 and recovery phases. It observed MAD, one latency and one availability incident, automatic resolution and four persistent alerts. The current Compose and native workflows exercised Isolation Forest and additionally verified a real request timeout. The production and local controlled outcomes are recorded separately.
 - Ran the fixed forward synthetic holdout. Both modes detected ten spikes using MAD, missed two and flagged no normal observations. The experiment measured no incremental detection from Isolation Forest on this dataset.
+- Captured current hosted demo screenshots and completed the [audit matrix](AUDIT_REPORT.md), [release documentation](README.md) and [36 interview questions](INTERVIEW_PREP.md). The follow-up documentation commit does not change the tested runtime.
 
 The working tree continued from Day 2 commit `086452f`. The original FastAPI simulator routes, frontend layout, demo adapter, and browser tests are retained. The source repository remains private.
 
@@ -37,7 +40,7 @@ The working tree continued from Day 2 commit `086452f`. The original FastAPI sim
 - The synthetic holdout detected 10 of 12 injected spikes and produced zero false positives on 108 normal observations in both modes. No improvement over the fallback was measured on this test.
 - [GitHub Actions run 51369107138](https://github.com/saiabhishek-D/traceops-ai/actions/runs/51369107138) passed all three jobs for `3b1526b`, including the controlled HTTP timeout in Compose, lint, TypeScript, the production build, the six browser tests and the 17 Python tests.
 - The first hosted drill detected the latency jump and opened a latency incident using MAD. The verification script incorrectly required the Isolation Forest to flag the same production observations and ended before the availability and recovery phases. The rerun checks either valid detector method and records the method returned.
-- The [final production deployment](https://vercel.com/adps1/traceops-ai/FExFevDEHGBdLFmUTHgAqxrgXkze) runs `3b1526b`. Its controlled drill used 80 explicitly labeled historical samples for a disposable monitor. The worker recorded Isolation Forest detections from real HTTPS spike responses, opened a latency incident and an availability incident, then automatically resolved both after successful recovery probes. The drill verified exactly four persistent alerts, mark-as-read, real aggregate telemetry, monitor archival, and session revocation.
+- The [previous production deployment](https://vercel.com/adps1/traceops-ai/FExFevDEHGBdLFmUTHgAqxrgXkze) ran `3b1526b`. Its controlled drill used 80 explicitly labeled historical samples for a disposable monitor. The worker recorded Isolation Forest detections from real HTTPS spike responses, opened a latency incident and an availability incident, then automatically resolved both after successful recovery probes. The drill verified exactly four persistent alerts, mark-as-read, real aggregate telemetry, monitor archival, and session revocation.
 
 ## Remaining limits
 
