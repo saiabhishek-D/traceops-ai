@@ -11,7 +11,7 @@
 - Ran the fixed forward synthetic holdout. Both modes detected ten spikes using MAD, missed two and flagged no normal observations. The experiment measured no incremental detection from Isolation Forest on this dataset.
 - Captured current hosted demo screenshots and completed the [audit matrix](AUDIT_REPORT.md), [release documentation](README.md) and [36 interview questions](INTERVIEW_PREP.md). The follow-up documentation commit does not change the tested runtime.
 
-The working tree continued from Day 2 commit `086452f`. The original FastAPI simulator routes, frontend layout, demo adapter, and browser tests are retained. The source repository remains private.
+The working tree continued from Day 2 commit `086452f`. The original FastAPI simulator routes, frontend layout, demo adapter, and browser tests are retained.
 
 | Original section | Status | Evidence and remaining work |
 | --- | --- | --- |

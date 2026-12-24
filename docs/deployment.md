@@ -4,7 +4,7 @@
 
 [The Vercel Services configuration](../vercel.json) deploys Next.js and FastAPI together. Public traffic goes to Next.js. Its private service binding injects the FastAPI base URL. The Docker-backed Vercel Daemon starts the Alembic migration and then the monitoring worker. Both Python services use managed PostgreSQL on Neon.
 
-Use the existing TraceOps AI project and database recorded in [release progress](../PROGRESS.md). Select the repository root for Vercel because the manifest describes multiple services. Use Node.js 24 for the web service. The daemon builds the root Dockerfile. Keep the repository private and turn off Vercel Deployment Protection for the public app domain. Application authentication still governs workspace requests.
+Use the existing TraceOps AI project and database recorded in [release progress](../PROGRESS.md). Select the repository root for Vercel because the manifest describes multiple services. Use Node.js 24 for the web service. The daemon builds the root Dockerfile. Turn off Vercel Deployment Protection for the public app domain. Application authentication still governs workspace requests.
 
 ## Production environment
 
