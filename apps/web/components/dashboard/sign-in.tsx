@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { signIn } from "../../lib/monitoring/client";
 import { Button } from "../ui/button";
 import { ErrorState } from "./common";
@@ -45,5 +46,9 @@ export function SignIn() {
         </Button>
       </div>
     </form>
+    <div className="detail-actions">
+      <Link className="text-link" href="/demo">Explore the interactive demo</Link>
+      <span className="muted">No account or invitation required.</span>
+    </div>
   </section>;
 }

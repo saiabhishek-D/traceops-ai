@@ -1,5 +1,13 @@
 # TraceOps AI release progress
 
+## Final production audit checkpoint
+
+- Inspected the original master prompt, contributor instructions, architecture, implementation, migration history and previous release evidence.
+- Added a separate browser-only demo and no-fallback browser regression tests. The demo can create, refresh and reset local monitors without backend or external requests.
+- Fixed monitor edits that unnecessarily rescheduled checks and cleared active leases. The PostgreSQL regression exercises cadence, in-flight results and the manual-check cooldown.
+- Lint, TypeScript and the production build passed locally. The re-run of the authenticated hosted workflow, Docker CI, and release evidence documentation are pending.
+- Ran the fixed forward synthetic holdout. Both modes detected ten spikes using MAD, missed two and flagged no normal observations. The experiment measured no incremental detection from Isolation Forest on this dataset.
+
 The working tree continued from Day 2 commit `086452f`. The original FastAPI simulator routes, frontend layout, demo adapter, and browser tests are retained. The source repository remains private.
 
 | Original section | Status | Evidence and remaining work |

@@ -2,7 +2,6 @@
 
 import { ArrowUpRight, CircleAlert, Clock3, History, ScanLine } from "lucide-react";
 import { useState } from "react";
-import { monitoringClient } from "../../lib/monitoring/client";
 import { dateLabel } from "../../lib/monitoring/format";
 import type { IncidentStatus, Workspace } from "../../lib/monitoring/types";
 import { Button } from "../ui/button";
@@ -10,7 +9,7 @@ import { Badge, Empty, ErrorState, PageHeader, statusTone } from "./common";
 import { useWorkspace } from "./workspace";
 
 export function Incidents({ workspace, incidentId }: { workspace: Workspace; incidentId: string }) {
-  const { setWorkspace } = useWorkspace();
+  const { setWorkspace, client } = useWorkspace();
   const [selected, setSelected] = useState(incidentId);
   const [severity, setSeverity] = useState("All severities");
   const [pending, setPending] = useState(false);
@@ -22,7 +21,7 @@ export function Incidents({ workspace, incidentId }: { workspace: Workspace; inc
     if (!incident) return;
     setPending(true);
     setError("");
-    try { setWorkspace(await monitoringClient.updateIncident(incident.id, status)); }
+    try { setWorkspace(await client.updateIncident(incident.id, status)); }
     catch { setError("The incident status could not be saved."); }
     finally { setPending(false); }
   }

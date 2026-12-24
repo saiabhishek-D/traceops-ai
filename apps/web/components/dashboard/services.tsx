@@ -3,7 +3,7 @@
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { Activity, Filter, MoreHorizontal, Pencil, Play, Plus, Search, Trash2 } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
-import { monitoringClient, requestCheck } from "../../lib/monitoring/client";
+import { requestCheck } from "../../lib/monitoring/client";
 import { dateLabel } from "../../lib/monitoring/format";
 import { statuses, type Monitor, type Workspace } from "../../lib/monitoring/types";
 import { normalizeMonitor } from "../../lib/monitoring/validation";
@@ -14,7 +14,7 @@ import { Badge, Empty, ErrorState, PageHeader, statusTone } from "./common";
 import { useWorkspace } from "./workspace";
 
 function MonitorForm({ monitor, close, live, demoEnabled }: { monitor: Monitor | null; close: () => void; live: boolean; demoEnabled?: boolean }) {
-  const { setWorkspace } = useWorkspace();
+  const { setWorkspace, client } = useWorkspace();
   const [name, setName] = useState(monitor?.name ?? "");
   const [endpoint, setEndpoint] = useState(monitor?.endpoint ?? "");
   const [interval, setIntervalSeconds] = useState(monitor?.intervalSeconds ?? 60);
@@ -29,7 +29,7 @@ function MonitorForm({ monitor, close, live, demoEnabled }: { monitor: Monitor |
     setError("");
     try {
       const input = live ? { name, endpoint, intervalSeconds: interval, timeoutMs: timeout, enabled } : normalizeMonitor({ name, endpoint });
-      setWorkspace(await monitoringClient.saveMonitor(input, monitor?.id));
+      setWorkspace(await client.saveMonitor(input, monitor?.id));
       close();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "The monitor could not be saved.");
@@ -61,7 +61,7 @@ function MonitorForm({ monitor, close, live, demoEnabled }: { monitor: Monitor |
 }
 
 export function Services({ workspace, query, isMonitorView }: { workspace: Workspace; query: string; isMonitorView: boolean }) {
-  const { setWorkspace } = useWorkspace();
+  const { setWorkspace, client } = useWorkspace();
   const [search, setSearch] = useState(query);
   const [status, setStatus] = useState("All statuses");
   const [edit, setEdit] = useState<{ monitor: Monitor | null } | null>(null);
@@ -101,7 +101,7 @@ export function Services({ workspace, query, isMonitorView }: { workspace: Works
     setPending(true);
     setError("");
     try {
-      setWorkspace(await monitoringClient.deleteMonitor(remove.id));
+      setWorkspace(await client.deleteMonitor(remove.id));
       setRemove(null);
     } catch {
       setError("The monitor could not be deleted. Try again.");

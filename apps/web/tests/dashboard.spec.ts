@@ -127,3 +127,46 @@ test("refresh updates control liveness and corrupt demo state displays a recover
   await page.getByRole("dialog").getByRole("button", { name: "Restore demo fixtures" }).click();
   await expect(page.getByRole("heading", { name: "Operations overview" })).toBeVisible();
 });
+
+test("a live sign-in links to an isolated public demo", async ({ page }) => {
+  await page.route("**/api/mode", (route) => route.fulfill({ json: { mode: "live" } }));
+  await page.route("**/api/backend/workspace", (route) => route.fulfill({ status: 401, json: {} }));
+  await page.goto("/");
+  const demoLink = page.getByRole("link", { name: "Explore the interactive demo" });
+  await expect(demoLink).toBeVisible();
+  const requests: string[] = [];
+  page.on("request", (request) => {
+    const { origin, pathname } = new URL(request.url());
+    if (origin !== new URL(page.url()).origin || pathname.startsWith("/api/")) requests.push(request.url());
+  });
+  await demoLink.click();
+  await expect(page).toHaveURL(/\/demo$/);
+  await expect(page.getByText("Simulated monitoring data")).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Workspace" });
+  await nav.getByRole("link", { name: "API Monitors" }).click();
+  await expect(page).toHaveURL(/\/demo\/monitors$/);
+  await page.getByRole("button", { name: "Add monitor" }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Monitor name").fill("Browser only check");
+  await form.getByLabel("Endpoint URL").fill("https://no-probe.example.test/health");
+  await form.getByRole("button", { name: "Add monitor" }).click();
+  await expect(page.getByRole("row", { name: /Browser only check/ })).toBeVisible();
+  await page.getByRole("button", { name: "Refresh workspace" }).click();
+  await page.reload();
+  await expect(page.getByRole("row", { name: /Browser only check/ })).toBeVisible();
+  await nav.getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Reset demo data" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Restore demo fixtures" }).click();
+  await nav.getByRole("link", { name: "API Monitors" }).click();
+  await expect(page.getByRole("row", { name: /Browser only check/ })).toHaveCount(0);
+  expect(requests).toEqual([]);
+});
+
+test("live workspace errors do not load simulated data", async ({ page }) => {
+  await page.route("**/api/mode", (route) => route.fulfill({ json: { mode: "live" } }));
+  await page.route("**/api/backend/workspace", (route) => route.fulfill({ status: 503, json: {} }));
+  await page.goto("/");
+  await expect(page.getByRole("main").getByRole("alert")).toContainText("The workspace could not be loaded");
+  await expect(page.getByText("Simulated monitoring data")).toHaveCount(0);
+  await expect(page.getByText("Checkout API")).toHaveCount(0);
+});

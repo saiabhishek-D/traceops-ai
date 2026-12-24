@@ -4,7 +4,6 @@ import { Activity, ArrowDown, ArrowRight, ArrowUp, ChartNoAxesCombined, CircleAl
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
-import { monitoringClient } from "../../lib/monitoring/client";
 import { dateLabel, number } from "../../lib/monitoring/format";
 import { ranges, statuses, type Range, type Telemetry, type Workspace } from "../../lib/monitoring/types";
 import { Badge, Empty, ErrorState, PageHeader, Skeleton, statusTone } from "./common";
@@ -48,7 +47,7 @@ function ChartCard({ index, data, range, demo }: { index: number; data: Telemetr
 }
 
 export function Overview({ workspace }: { workspace: Workspace }) {
-  const { refreshVersion } = useWorkspace();
+  const { refreshVersion, client, pathFor } = useWorkspace();
   const [range, setRange] = useState<Range>("24h");
   const [snapshot, setSnapshot] = useState<{ range: Range; data: Telemetry } | null>(null);
   const [failed, setFailed] = useState(false);
@@ -61,7 +60,7 @@ export function Overview({ workspace }: { workspace: Workspace }) {
       if (busy) return;
       busy = true;
       try {
-        const result = await monitoringClient.telemetry(range);
+        const result = await client.telemetry(range);
         if (current) { setSnapshot({ range, data: result }); setFailed(false); }
       } catch { if (current) setFailed(true); }
       finally { busy = false; }
@@ -71,7 +70,7 @@ export function Overview({ workspace }: { workspace: Workspace }) {
       if (document.visibilityState === "visible") void load();
     }, 10000);
     return () => { current = false; window.clearInterval(timer); };
-  }, [range, attempt, demo, refreshVersion]);
+  }, [range, attempt, demo, refreshVersion, client]);
 
   const data = snapshot?.range === range ? snapshot.data : null;
   const active = workspace.incidents.filter((item) => item.status !== "Resolved");
@@ -94,7 +93,7 @@ export function Overview({ workspace }: { workspace: Workspace }) {
         <div className="banner-kicker"><Radio size={14} /> MONITORING WORKSPACE <span>{demo ? "Demo data" : "Live probes"}</span></div>
         <h2>{active.length ? "Some services need attention" : "No active incidents"}</h2>
         <p>{healthy} healthy {healthy === 1 ? "service" : "services"} · {active.length} active {active.length === 1 ? "incident" : "incidents"}</p>
-        <Link href={active.length ? "/incidents" : "/services"}>{active.length ? "Review incidents" : "View services"} <ArrowRight size={15} /></Link>
+        <Link href={pathFor(active.length ? "/incidents" : "/services")}>{active.length ? "Review incidents" : "View services"} <ArrowRight size={15} /></Link>
       </div>
       {data && (demo || current?.latency != null) && <div className="banner-chart"><span><Activity size={14} /> Response time · {rangeLabels[range]}</span><Sparkline points={data.points} /></div>}
     </section>
@@ -117,8 +116,8 @@ export function Overview({ workspace }: { workspace: Workspace }) {
             <Availability counts={counts} /></section>
         </div>
         <section className="panel overview-incidents">
-          <div className="card-header"><div><h2>Active incidents</h2><p>Incidents that are investigating or being monitored</p></div><Link className="text-link" href="/incidents">View all <ArrowRight size={15} /></Link></div>
-          {active.length ? active.map((incident) => <Link key={incident.id} className="incident-preview" href={"/incidents?incident=" + encodeURIComponent(incident.id)}>
+          <div className="card-header"><div><h2>Active incidents</h2><p>Incidents that are investigating or being monitored</p></div><Link className="text-link" href={pathFor("/incidents")}>View all <ArrowRight size={15} /></Link></div>
+          {active.length ? active.map((incident) => <Link key={incident.id} className="incident-preview" href={pathFor("/incidents?incident=" + encodeURIComponent(incident.id))}>
             <span className={"preview-icon tone-" + statusTone[incident.severity]}><CircleAlert size={17} /></span><span><strong>{incident.title}</strong><small>{incident.service} · {dateLabel(incident.detectedAt)}</small></span>
             <Badge label={incident.severity} tone={statusTone[incident.severity]} /><ArrowRight size={15} className="muted" />
           </Link>) : <Empty title="No active incidents" message="Resolved incidents are available in the incident history." />}

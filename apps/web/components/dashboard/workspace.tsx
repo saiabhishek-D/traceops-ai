@@ -2,12 +2,16 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, controlApi, dataMode, endSession, monitoringClient } from "../../lib/monitoring/client";
-import type { Workspace } from "../../lib/monitoring/types";
+import { demoAdapter } from "../../lib/monitoring/demo-adapter";
+import type { MonitoringClient, Workspace } from "../../lib/monitoring/types";
 
 type Theme = "light" | "dark";
 type ApiStatus = "checking" | "reachable" | "unavailable";
 
 interface WorkspaceContext {
+  client: MonitoringClient;
+  publicDemo: boolean;
+  pathFor: (path: string) => string;
   workspace: Workspace | null;
   setWorkspace: (value: Workspace) => void;
   error: string | null;
@@ -25,18 +29,20 @@ interface WorkspaceContext {
 const Context = createContext<WorkspaceContext | null>(null);
 const themeKey = "traceops.theme";
 
-export function WorkspaceProvider({ children }: { children: ReactNode }) {
+export function WorkspaceProvider({ children, publicDemo = false }: { children: ReactNode; publicDemo?: boolean }) {
   const [workspace, setWorkspaceState] = useState<Workspace | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(true);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const [apiStatus, setApiStatus] = useState<ApiStatus>("checking");
   const [theme, setThemeState] = useState<Theme>("light");
-  const [mode, setMode] = useState<"demo" | "live" | null>(null);
+  const [mode, setMode] = useState<"demo" | "live" | null>(publicDemo ? "demo" : null);
   const [authRequired, setAuthRequired] = useState(false);
   const active = useRef<AbortController | null>(null);
   const revision = useRef(0);
   const hasWorkspace = workspace !== null;
+  const client = publicDemo ? demoAdapter : monitoringClient;
+  const pathFor = (path: string) => publicDemo ? (path === "/" ? "/demo" : "/demo" + path) : path;
 
   const setWorkspace = useCallback((value: Workspace) => {
     revision.current += 1;
@@ -48,10 +54,10 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const requested = ++revision.current;
     let currentMode: "demo" | "live" | null = null;
     try {
-      currentMode = await dataMode();
+      currentMode = publicDemo ? "demo" : await dataMode();
       if (signal?.aborted || requested !== revision.current) return;
       setMode(currentMode);
-      const snapshot = await monitoringClient.workspace();
+      const snapshot = await client.workspace();
       if (!signal?.aborted && requested === revision.current) {
         setWorkspaceState(snapshot);
         setAuthRequired(false);
@@ -65,7 +71,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         setError(null);
       } else setError(currentMode === "demo" ? "The demo workspace could not be loaded." : "The workspace could not be loaded. Try refreshing.");
     }
-  }, []);
+  }, [client, publicDemo]);
 
   const refresh = useCallback(async () => {
     active.current?.abort();
@@ -76,13 +82,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setError(null);
     setApiStatus("checking");
 
-    const checkApi = controlApi(controller.signal).then(
+    const checkApi = publicDemo ? Promise.resolve() : controlApi(controller.signal).then(
       (reachable) => { if (!controller.signal.aborted) setApiStatus(reachable ? "reachable" : "unavailable"); },
       () => { if (!controller.signal.aborted) setApiStatus("unavailable"); },
     );
     await Promise.all([loadWorkspace(controller.signal), checkApi]);
     if (!controller.signal.aborted) setRefreshing(false);
-  }, [loadWorkspace]);
+  }, [loadWorkspace, publicDemo]);
 
   const signOut = useCallback(async () => {
     try {
@@ -127,7 +133,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh, setTheme]);
 
-  return <Context.Provider value={{ workspace, setWorkspace, error, refreshing, refreshVersion, refresh, apiStatus, theme, setTheme, mode, authRequired, signOut }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ client, publicDemo, pathFor, workspace, setWorkspace, error, refreshing, refreshVersion, refresh, apiStatus, theme, setTheme, mode, authRequired, signOut }}>{children}</Context.Provider>;
 }
 
 export function useWorkspace() {

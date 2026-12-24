@@ -14,7 +14,8 @@ import { useWorkspace } from "./workspace";
 const apiLabels = { checking: "Checking API", reachable: "API reachable", unavailable: "API unavailable" };
 
 function Brand() {
-  return <Link href="/" className="brand" aria-label="TraceOps AI overview">
+  const { pathFor } = useWorkspace();
+  return <Link href={pathFor("/")} className="brand" aria-label="TraceOps AI overview">
     <span className="brand-symbol"><Activity size={21} strokeWidth={2.4} /></span>
     <span className="brand-copy">TraceOps <small>AI</small><em>Operations workspace</em></span>
   </Link>;
@@ -22,24 +23,26 @@ function Brand() {
 
 function Navigation({ close }: { close?: () => void }) {
   const pathname = usePathname();
+  const { pathFor } = useWorkspace();
   return <nav aria-label="Workspace" className="workspace-nav">
     <p className="nav-label">WORKSPACE</p>
-    {navigation.map(({ path, title, icon: Icon }) => <Link key={path} href={path} onClick={close}
-      aria-current={pathname === path ? "page" : undefined} aria-label={title} title={title}>
+    {navigation.map(({ path, title, icon: Icon }) => <Link key={path} href={pathFor(path)} onClick={close}
+      aria-current={pathname === pathFor(path) ? "page" : undefined} aria-label={title} title={title}>
       <Icon size={18} strokeWidth={1.8} /><span>{title}</span>
     </Link>)}
   </nav>;
 }
 
 export function ApiIndicator() {
-  const { apiStatus } = useWorkspace();
+  const { apiStatus, publicDemo } = useWorkspace();
+  if (publicDemo) return <span className="api-indicator"><i className="status-dot" />Browser-only demo</span>;
   return <span className={"api-indicator " + apiStatus} role="status" title="Live FastAPI process liveness">
     <i className="status-dot" />{apiLabels[apiStatus]}
   </span>;
 }
 
 function SearchDialog() {
-  const { workspace } = useWorkspace();
+  const { workspace, pathFor } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
@@ -67,8 +70,8 @@ function SearchDialog() {
       <DialogDescription className="muted">Find a page or monitored service.</DialogDescription>
       <input className="field" aria-label="Search pages and services" placeholder="Search pages and services…" value={query} onChange={(event) => setQuery(event.target.value)} />
       <div className="search-results">
-        {pages.map(({ path, title, icon: Icon }) => <Link href={path} onClick={() => setOpen(false)} key={path}><Icon size={16} />{title}<ChevronRight size={15} /></Link>)}
-        {services.slice(0, 8).map(({ id, name }) => <Link href={"/services?query=" + encodeURIComponent(name)} onClick={() => setOpen(false)} key={id}><Activity size={16} />{name}<ChevronRight size={15} /></Link>)}
+        {pages.map(({ path, title, icon: Icon }) => <Link href={pathFor(path)} onClick={() => setOpen(false)} key={path}><Icon size={16} />{title}<ChevronRight size={15} /></Link>)}
+        {services.slice(0, 8).map(({ id, name }) => <Link href={pathFor("/services?query=" + encodeURIComponent(name))} onClick={() => setOpen(false)} key={id}><Activity size={16} />{name}<ChevronRight size={15} /></Link>)}
         {pages.length === 0 && services.length === 0 && <p className="muted">No matching pages or services.</p>}
       </div>
     </DialogContent>
@@ -77,10 +80,10 @@ function SearchDialog() {
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { workspace, refreshing, refresh, theme, setTheme, mode, signOut } = useWorkspace();
+  const { workspace, refreshing, refresh, theme, setTheme, mode, signOut, pathFor, publicDemo } = useWorkspace();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const page = navigation.find(({ path }) => path === pathname)?.title ?? "Workspace";
+  const page = navigation.find(({ path }) => pathFor(path) === pathname)?.title ?? "Workspace";
   const notices = workspace?.notices ?? [];
   const unread = notices.filter((notice) => !notice.read).length;
 
@@ -89,7 +92,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     <aside className="desktop-sidebar">
       <div className="sidebar-main"><Brand /><Navigation /></div>
       <div className="sidebar-bottom">
-        <Link className="sidebar-help" href="/settings"><CircleHelp size={17} /><span>Workspace settings</span><ArrowUpRight size={15} /></Link>
+        <Link className="sidebar-help" href={pathFor("/settings")}><CircleHelp size={17} /><span>Workspace settings</span><ArrowUpRight size={15} /></Link>
         <div className="sidebar-status"><ApiIndicator /></div>
       </div>
     </aside>
@@ -116,15 +119,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <DropdownTrigger asChild><Button variant="ghost" className="icon-button notification-trigger" aria-label={unread ? "Notifications, " + unread + " unread" : "Notifications"}><Bell size={18} />{unread > 0 && <i />}</Button></DropdownTrigger>
             <DropdownContent>
               <DropdownLabel>Notifications</DropdownLabel>
-              {notices.slice(0, 3).map((notice) => <DropdownItem asChild key={notice.id}><Link href="/alerts"><span>{notice.title}<small>{dateLabel(notice.at)}{mode === "demo" ? " · Demo" : ""}</small></span></Link></DropdownItem>)}
+              {notices.slice(0, 3).map((notice) => <DropdownItem asChild key={notice.id}><Link href={pathFor("/alerts")}><span>{notice.title}<small>{dateLabel(notice.at)}{mode === "demo" ? " · Demo" : ""}</small></span></Link></DropdownItem>)}
               {!notices.length && <DropdownLabel className="muted">No notifications</DropdownLabel>}
-              <DropdownSeparator /><DropdownItem asChild><Link href="/alerts">View alerts <ArrowUpRight size={14} /></Link></DropdownItem>
+              <DropdownSeparator /><DropdownItem asChild><Link href={pathFor("/alerts")}>View alerts <ArrowUpRight size={14} /></Link></DropdownItem>
             </DropdownContent>
           </Dropdown>
           <Dropdown>
             <DropdownTrigger asChild><Button variant="ghost" className="profile-trigger" aria-label={mode === "demo" ? "Demo profile" : "Workspace profile"}><span className="avatar">{workspace?.email?.slice(0, 2).toUpperCase() || "TO"}</span><ChevronDown size={13} /></Button></DropdownTrigger>
             <DropdownContent><DropdownLabel>{mode === "demo" ? "TraceOps demo" : workspace?.email ?? "TraceOps account"}</DropdownLabel>
-              <DropdownSeparator /><DropdownItem asChild><Link href="/settings">Workspace settings</Link></DropdownItem>
+              <DropdownSeparator /><DropdownItem asChild><Link href={pathFor("/settings")}>Workspace settings</Link></DropdownItem>
+              {publicDemo && <DropdownItem asChild><Link href="/">Exit demo</Link></DropdownItem>}
               {workspace?.email && <DropdownItem onSelect={() => void signOut()}>Sign out</DropdownItem>}
             </DropdownContent>
           </Dropdown>

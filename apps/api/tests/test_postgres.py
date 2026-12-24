@@ -8,11 +8,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from traceops import security
 from traceops.config import settings
 from traceops.db import database_url, engine, now
 from traceops.detection import Detector
 from traceops.main import app
-from traceops.models import Check, Incident, LoginSession, Monitor
+from traceops.models import Check, Incident, LoginSession, Monitor, User
 from traceops.probe import Probe
 from traceops.seed_baseline import seed
 from traceops.worker import claim_due, persist
@@ -128,3 +129,60 @@ def test_worker_persistence_anomaly_incidents_and_recovery(database):
         assert report.status_code == 200, report.text
         assert report.json()["current"]["failures"] == 4
         assert report.json()["current"]["uptime"] == 50
+
+
+def test_monitor_edits_preserve_cadence_and_reject_obsolete_probe(database):
+    with TestClient(app) as client:
+        assert register(client).status_code == 201
+        response = client.post("/v1/monitors", json=MONITOR, headers=ORIGIN)
+        monitor_id = int(response.json()["monitors"][0]["id"])
+        path = f"/v1/monitors/{monitor_id}"
+        detector = Detector()
+        assert client.post(path + "/check", headers=ORIGIN).status_code == 202
+        claim, = claim_due(1)
+        renamed = {**MONITOR, "name": "Renamed target"}
+        assert client.put(path, json=renamed, headers=ORIGIN).status_code == 200
+        assert claim_due(1) == []
+        assert persist(claim, Probe("ok", 85, 200), detector)
+        with Session(engine()) as db:
+            due = db.get(Monitor, monitor_id).next_check_at
+        assert client.put(path, json=MONITOR, headers=ORIGIN).status_code == 200
+        with Session(engine()) as db, db.begin():
+            monitor = db.get(Monitor, monitor_id)
+            assert monitor.next_check_at == due
+            monitor.manual_requested_at = now() - timedelta(seconds=16)
+
+        assert client.post(path + "/check", headers=ORIGIN).status_code == 202
+        obsolete, = claim_due(1)
+        assert client.put(path, json={**renamed, "timeoutMs": 3000}, headers=ORIGIN).status_code == 200
+        assert not persist(obsolete, Probe("timeout", 2000, None), detector)
+        with Session(engine()) as db:
+            monitor = db.get(Monitor, monitor_id)
+            assert monitor.next_check_at > obsolete.slot
+            assert monitor.lease_token is None and monitor.lease_until is None
+            assert len(list(db.scalars(select(Check).where(Check.monitor_id == monitor_id)))) == 1
+        assert claim_due(1) == []
+        assert client.post(path + "/check", headers=ORIGIN).status_code == 429
+
+
+def test_password_hash_session_expiry_and_login_rate_limit(database, monkeypatch):
+    instant = now()
+    monkeypatch.setattr(security, "now", lambda: instant)
+    with TestClient(app) as client:
+        assert register(client).status_code == 201
+        with Session(engine()) as db:
+            user = db.scalar(select(User).where(User.email == CREDENTIALS["email"]))
+            assert user.password_hash.startswith("$argon2id$")
+            assert security.hasher.verify(user.password_hash, SYNTHETIC_PASSWORD)
+
+        instant += security.SESSION_AGE + timedelta(seconds=1)
+        assert client.get("/v1/workspace").status_code == 401
+
+        invalid = {**CREDENTIALS, "password": "incorrect synthetic password"}
+        for _ in range(8):
+            assert client.post("/v1/auth/login", headers=ORIGIN, json=invalid).status_code == 401
+        limited = client.post("/v1/auth/login", headers=ORIGIN, json=CREDENTIALS)
+        assert limited.status_code == 429
+        assert limited.headers["Retry-After"] == "300"
+        instant += timedelta(minutes=5)
+        assert client.post("/v1/auth/login", headers=ORIGIN, json=CREDENTIALS).status_code == 200

@@ -3,7 +3,7 @@
 import { Bell, History, Moon, RefreshCw, Sun } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { monitoringClient, resetDemoWorkspace } from "../../lib/monitoring/client";
+import { resetDemoWorkspace } from "../../lib/monitoring/client";
 import { dateLabel } from "../../lib/monitoring/format";
 import type { Workspace } from "../../lib/monitoring/types";
 import { Button } from "../ui/button";
@@ -18,7 +18,7 @@ import { SignIn } from "./sign-in";
 import { useWorkspace } from "./workspace";
 
 function Alerts({ workspace }: { workspace: Workspace }) {
-  const { setWorkspace } = useWorkspace();
+  const { setWorkspace, client } = useWorkspace();
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [error, setError] = useState("");
   const unread = workspace.notices.some((notice) => !notice.read);
@@ -26,7 +26,7 @@ function Alerts({ workspace }: { workspace: Workspace }) {
 
   async function markRead() {
     setError("");
-    try { setWorkspace(await monitoringClient.readNotices()); }
+    try { setWorkspace(await client.readNotices()); }
     catch { setError("Alert state could not be saved."); }
   }
 
@@ -59,7 +59,7 @@ function ActivityLog({ workspace }: { workspace: Workspace }) {
 }
 
 function Settings() {
-  const { theme, setTheme, refresh, refreshing, workspace, signOut } = useWorkspace();
+  const { theme, setTheme, refresh, refreshing, workspace, signOut, publicDemo } = useWorkspace();
   const demo = workspace?.source === "demo";
   return <>
     <PageHeader title="Settings" description="Manage appearance and inspect the current workspace connections." />
@@ -68,8 +68,9 @@ function Settings() {
         <div className="detail-actions"><Button aria-pressed={theme === "light"} onClick={() => setTheme("light")}><Sun size={17} />Light</Button>
           <Button aria-pressed={theme === "dark"} onClick={() => setTheme("dark")}><Moon size={17} />Dark</Button></div>
       </section>
-      <section className="panel settings-card"><h2>Data sources</h2><p className="muted">{demo ? "Monitoring data is simulated in this browser." : "Monitoring results come from the configured worker and PostgreSQL."} The API indicator reports FastAPI process liveness.</p>
-        <div className="detail-actions"><ApiIndicator /><Button disabled={refreshing} onClick={() => void refresh()}><RefreshCw size={16} />Check connection</Button></div>
+      <section className="panel settings-card"><h2>Data sources</h2><p className="muted">{demo ? "Monitoring data is simulated in this browser." : "Monitoring results come from the configured worker and PostgreSQL."}</p>
+        <div className="detail-actions"><ApiIndicator /><Button disabled={refreshing} onClick={() => void refresh()}><RefreshCw size={16} />{publicDemo ? "Refresh demo" : "Check connection"}</Button></div>
+        {publicDemo && <div className="detail-actions"><ResetDemo /></div>}
       </section>
       <section className="panel settings-card"><h2>Workspace profile</h2><p className="muted">{demo ? "TraceOps demo workspace" : workspace?.email}</p>
         {!demo && <div className="detail-actions"><Button onClick={() => void signOut()}>Sign out</Button></div>}
@@ -78,7 +79,7 @@ function Settings() {
   </>;
 }
 
-function WorkspaceError({ message }: { message: string }) {
+function ResetDemo() {
   const { refresh } = useWorkspace();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -91,9 +92,7 @@ function WorkspaceError({ message }: { message: string }) {
     } catch { setFailed(true); }
   }
 
-  return <>
-    <ErrorState message={message} retry={() => void refresh()} />
-    <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (value) setFailed(false); }}>
+  return <Dialog open={open} onOpenChange={(value) => { setOpen(value); if (value) setFailed(false); }}>
       <DialogTrigger asChild><Button>Reset demo data</Button></DialogTrigger>
       <DialogContent>
         <DialogTitle className="dialog-title">Restore demo fixtures?</DialogTitle>
@@ -101,8 +100,7 @@ function WorkspaceError({ message }: { message: string }) {
         {failed && <ErrorState message="Browser storage is unavailable. Check your browser settings and try again." />}
         <div className="dialog-actions"><DialogClose asChild><Button>Cancel</Button></DialogClose><Button variant="danger" onClick={reset}>Restore demo fixtures</Button></div>
       </DialogContent>
-    </Dialog>
-  </>;
+    </Dialog>;
 }
 
 export function WorkspacePage({ section }: { section: Section }) {
@@ -110,7 +108,10 @@ export function WorkspacePage({ section }: { section: Section }) {
   const search = useSearchParams();
   let content;
   if (authRequired) content = <SignIn />;
-  else if (!workspace) content = error ? mode === "demo" ? <WorkspaceError message={error} /> : <ErrorState message={error} retry={() => void refresh()} /> : <Skeleton cards={6} />;
+  else if (!workspace) content = error ? <>
+    <ErrorState message={error} retry={() => void refresh()} />
+    {mode === "demo" && <ResetDemo />}
+  </> : <Skeleton cards={6} />;
   else if (section === "settings") content = <Settings />;
   else {
     const query = search.get("query") ?? "";

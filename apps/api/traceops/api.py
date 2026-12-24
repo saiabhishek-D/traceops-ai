@@ -129,9 +129,6 @@ def edit_monitor(monitor_id: int, payload: MonitorInput, db: DB, user: Account):
     monitor.interval_seconds = payload.intervalSeconds
     monitor.timeout_ms = payload.timeoutMs
     monitor.enabled = payload.enabled
-    monitor.lease_token = None
-    monitor.lease_until = None
-    monitor.next_check_at = now()
     return commit_monitor(db, user, monitor, "Updated")
 
 

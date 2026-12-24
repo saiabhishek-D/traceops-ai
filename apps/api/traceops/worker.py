@@ -32,6 +32,7 @@ class Claim:
     endpoint: str
     slot: datetime
     timeout_ms: int
+    target_changed_at: datetime | None
 
 
 def claim_due(limit: int) -> list[Claim]:
@@ -46,17 +47,27 @@ def claim_due(limit: int) -> list[Claim]:
             token = uuid4().hex
             monitor.lease_token = token
             monitor.lease_until = timestamp + timedelta(seconds=LEASE_SECONDS)
-            claims.append(Claim(monitor.id, token, monitor.target_url, monitor.next_check_at, monitor.timeout_ms))
+            claims.append(Claim(monitor.id, token, monitor.target_url, monitor.next_check_at, monitor.timeout_ms, monitor.target_changed_at))
         return claims
 
 
 def persist(claim: Claim, result: Probe, detector: Detector) -> bool:
     with Session(engine()) as db, db.begin():
         monitor = db.scalar(select(Monitor).where(Monitor.id == claim.id).with_for_update())
-        if not monitor or not monitor.enabled or monitor.archived_at or monitor.lease_token != claim.token or monitor.next_check_at != claim.slot:
+        if not monitor or monitor.archived_at or monitor.lease_token != claim.token or monitor.next_check_at != claim.slot:
             return False
 
         timestamp = now()
+        interval = timedelta(seconds=monitor.interval_seconds)
+        next_slot = claim.slot + interval
+        if next_slot <= timestamp:
+            next_slot = timestamp + interval
+        if (not monitor.enabled or monitor.target_url != claim.endpoint or monitor.timeout_ms != claim.timeout_ms
+                or monitor.target_changed_at != claim.target_changed_at):
+            monitor.next_check_at = next_slot
+            monitor.lease_token = None
+            monitor.lease_until = None
+            return False
         history_query = select(Check).where(Check.monitor_id == monitor.id, Check.outcome != "blocked")
         if monitor.target_changed_at:
             history_query = history_query.where(Check.checked_at >= monitor.target_changed_at)
@@ -90,8 +101,7 @@ def persist(claim: Claim, result: Probe, detector: Detector) -> bool:
         sequence = (2 if previous_anomaly else 1) if detection else (-1 if previous_anomaly else 0)
         update_automatic(db, monitor, recorded, [recorded, *previous_live[:2]], detail, sequence)
 
-        next_slot = claim.slot + timedelta(seconds=monitor.interval_seconds)
-        monitor.next_check_at = next_slot if next_slot > timestamp else timestamp + timedelta(seconds=monitor.interval_seconds)
+        monitor.next_check_at = next_slot
         monitor.lease_token = None
         monitor.lease_until = None
         return True
